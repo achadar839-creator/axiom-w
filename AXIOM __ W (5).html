@@ -1,0 +1,2211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AXIOM // W — 4D Topological Puzzle</title>
+  <style>
+    /* ==========================================================================
+       AXIOM // W — Obsidian Cyber-Geometric 4D HUD (#06080d)
+       Zero external dependencies; fully self-contained for instant boot.
+       ========================================================================== */
+    :root {
+      --bg-void: #06080d;
+      --bg-panel: rgba(11, 15, 25, 0.88);
+      --bg-elevated: rgba(17, 23, 38, 0.94);
+      --ink-main: #e8f1ff;
+      --ink-dim: rgba(232, 241, 255, 0.48);
+      --border-hair: rgba(0, 240, 255, 0.18);
+      --cyan: #00f0ff;
+      --cyan-soft: rgba(0, 240, 255, 0.14);
+      --cyan-glow: rgba(0, 240, 255, 0.4);
+      --amber: #ffb800;
+      --amber-soft: rgba(255, 184, 0, 0.18);
+      --crimson: #ff3b6b;
+      --crimson-soft: rgba(255, 59, 107, 0.18);
+      --emerald: #00ffa3;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      touch-action: none;
+    }
+
+    /* Full-Viewport 4D Wireframe Stage */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    /* ==========================================================================
+       Top Telemetry & Action HUD
+       ========================================================================== */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: max(10px, env(safe-area-inset-top, 10px)) 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(6, 8, 13, 0.92) 0%, rgba(6, 8, 13, 0.45) 76%, rgba(6, 8, 13, 0) 100%);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .wordmark {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--cyan);
+    }
+
+    .sync-pill {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      color: var(--cyan);
+      transition: all 0.2s ease;
+    }
+
+    .sync-pill.locked-state {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .level-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--ink-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    .hud-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+      color: var(--ink-main);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.93);
+    }
+
+    .hud-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .hud-btn.muted {
+      color: var(--ink-dim);
+    }
+
+    .hud-btn.hidden {
+      display: none;
+    }
+
+    .hint-btn {
+      background: linear-gradient(135deg, rgba(255, 184, 0, 0.2), rgba(255, 59, 107, 0.22));
+      border-color: rgba(255, 184, 0, 0.72);
+      color: var(--amber);
+      box-shadow: 0 0 14px rgba(255, 184, 0, 0.2);
+    }
+
+    .hint-btn.verifying {
+      border-color: var(--crimson);
+      color: var(--crimson);
+      background: var(--crimson-soft);
+    }
+
+    .hint-btn.unlocked {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(0, 255, 163, 0.16);
+    }
+
+    /* 15 Level Pips Row */
+    .pips-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(3px, 1vw, 6px);
+      pointer-events: auto;
+    }
+
+    .pips-bar.hidden {
+      display: none;
+    }
+
+    .pip {
+      flex: 1;
+      max-width: 24px;
+      height: 16px;
+      background: transparent;
+      border: none;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .pip span {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(232, 241, 255, 0.14);
+      transition: all 0.22s ease;
+    }
+
+    .pip.unlocked span {
+      background: rgba(0, 240, 255, 0.36);
+    }
+
+    .pip.solved span {
+      background: var(--emerald);
+    }
+
+    .pip.current span {
+      height: 6px;
+      background: var(--amber);
+      box-shadow: 0 0 8px rgba(255, 184, 0, 0.7);
+    }
+
+    .pip.locked {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+
+    /* ==========================================================================
+       Anti-Skip Ad Verification & Tactical Hint Banner
+       ========================================================================== */
+    .ad-hud {
+      position: fixed;
+      top: max(76px, calc(env(safe-area-inset-top, 10px) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 28;
+      width: min(440px, 94vw);
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--amber);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.72), 0 0 20px rgba(255, 184, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .ad-hud.hidden {
+      display: none;
+    }
+
+    .ad-hud.crimson {
+      border-color: var(--crimson);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 22px rgba(255, 59, 107, 0.28);
+    }
+
+    .ad-hud.verified {
+      border-color: var(--emerald);
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), 0 0 22px rgba(0, 255, 163, 0.24);
+    }
+
+    .ad-hud-text {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.35;
+      color: var(--amber);
+    }
+
+    .ad-hud.crimson .ad-hud-text {
+      color: var(--crimson);
+    }
+
+    .ad-hud.verified .ad-hud-text {
+      color: var(--emerald);
+    }
+
+    .ad-hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .open-ad-link {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--amber);
+      color: #06080d;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .ad-hud.crimson .open-ad-link {
+      background: var(--crimson);
+      color: #ffffff;
+    }
+
+    .ad-close-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(232, 241, 255, 0.1);
+      border: 1px solid rgba(232, 241, 255, 0.2);
+      color: var(--ink-main);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       Level Complete Overlay & Level Selector Drawer
+       ========================================================================== */
+    .solve-toast {
+      position: fixed;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.92);
+      z-index: 26;
+      padding: 16px 24px;
+      border-radius: 16px;
+      background: rgba(8, 12, 20, 0.92);
+      border: 1px solid var(--emerald);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.75), 0 0 28px rgba(0, 255, 163, 0.25);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .solve-toast.visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .solve-sub {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.22em;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+
+    .solve-title {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-main);
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(4, 6, 10, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .drawer-backdrop.hidden {
+      display: none;
+    }
+
+    .level-modal {
+      width: min(440px, 95vw);
+      max-height: 82dvh;
+      border-radius: 18px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hair);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--cyan);
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .lvl-card {
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(6, 8, 13, 0.72);
+      border: 1px solid rgba(232, 241, 255, 0.12);
+      color: var(--ink-main);
+      font-family: var(--font-mono);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .lvl-card.current {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    .lvl-card.solved {
+      border-color: rgba(0, 255, 163, 0.45);
+    }
+
+    .lvl-card.locked {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .lvl-card-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .lvl-card.solved .lvl-card-num {
+      color: var(--emerald);
+    }
+
+    .lvl-card-meta {
+      font-size: 9px;
+      color: var(--ink-dim);
+    }
+
+    /* ==========================================================================
+       Bottom Precision 4D Control Dock
+       ========================================================================== */
+    .hud-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 8px 12px max(16px, env(safe-area-inset-bottom, 16px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      background: linear-gradient(0deg, rgba(6, 8, 13, 0.96) 0%, rgba(6, 8, 13, 0.72) 74%, rgba(6, 8, 13, 0) 100%);
+    }
+
+    .lab-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .lab-strip.hidden {
+      display: none;
+    }
+
+    .chip-btn {
+      height: 29px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .chip-btn.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    /* Sensitivity Drawer */
+    .sens-drawer {
+      width: min(450px, 95vw);
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hair);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      pointer-events: auto;
+    }
+
+    .sens-drawer.hidden {
+      display: none;
+    }
+
+    .sens-preset {
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink-dim);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .sens-preset.active {
+      color: var(--amber);
+      border-color: rgba(255, 184, 0, 0.5);
+      background: var(--amber-soft);
+    }
+
+    .sens-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: clamp(86px, 24vw, 130px);
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(232, 241, 255, 0.2);
+      outline: none;
+      touch-action: pan-x;
+    }
+
+    .sens-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid var(--bg-void);
+      cursor: pointer;
+    }
+
+    .sens-range::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--amber);
+      border: 2px solid var(--bg-void);
+      cursor: pointer;
+    }
+
+    /* Plane Selector Row + SENS Button */
+    .plane-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: min(460px, 95vw);
+      pointer-events: auto;
+    }
+
+    .plane-pill {
+      min-height: 38px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+      color: var(--ink-dim);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .plane-pill.hidden {
+      display: none;
+    }
+
+    .plane-pill .p-name {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .plane-pill .p-readout {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plane-pill.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
+    }
+
+    .plane-pill.hint-highlight {
+      color: var(--emerald);
+      border-color: var(--emerald);
+      background: rgba(0, 255, 163, 0.16);
+      animation: pulseHint 1s ease-in-out infinite;
+    }
+
+    @keyframes pulseHint {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 163, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(0, 255, 163, 0); }
+    }
+
+    .sens-toggle {
+      min-height: 38px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: var(--bg-panel);
+      border: 1px solid rgba(255, 184, 0, 0.36);
+      color: var(--amber);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      cursor: pointer;
+    }
+
+    .sens-toggle.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+    }
+
+    /* Relative Drag Rail + Flanking 0.001 Micro-Nudge Steppers */
+    .rail-dock {
+      width: min(460px, 95vw);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .nudge-btn {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hair);
+      color: var(--ink-main);
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nudge-btn:active {
+      transform: scale(0.9);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .drag-rail {
+      flex: 1;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+      position: relative;
+      display: flex;
+      align-items: center;
+      padding: 0 14px;
+      cursor: ew-resize;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .drag-rail.dragging {
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.22);
+    }
+
+    .rail-telemetry {
+      position: absolute;
+      top: 4px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      color: var(--ink-dim);
+      pointer-events: none;
+    }
+
+    .rail-track {
+      position: relative;
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(232, 241, 255, 0.16);
+    }
+
+    .rail-ticks {
+      position: absolute;
+      inset: -7px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .rail-tick {
+      width: 1px;
+      height: 5px;
+      background: rgba(232, 241, 255, 0.18);
+    }
+
+    .rail-tick.major {
+      height: 11px;
+      background: rgba(232, 241, 255, 0.38);
+    }
+
+    .rail-cursor {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--cyan);
+      border: 2px solid var(--bg-void);
+      box-shadow: 0 0 10px var(--cyan-glow);
+      pointer-events: none;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .rail-cursor.aligned {
+      background: var(--emerald);
+      box-shadow: 0 0 14px rgba(0, 255, 163, 0.8);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- Top Telemetry & Action Bar -->
+  <header class="hud-top">
+    <div class="top-bar">
+      <div class="brand-group">
+        <div class="brand-line">
+          <span class="wordmark">AXIOM // W</span>
+          <span class="sync-pill" id="syncPill">0% SYNC</span>
+        </div>
+        <div class="level-label" id="levelLabel">01 · TESSERACT APERTURE</div>
+      </div>
+
+      <div class="top-controls">
+        <button class="hud-btn hint-btn" id="hintBtn" type="button" aria-label="Unlock Tactical Hint">
+          <span>◈</span><span id="hintBtnLabel">HINT</span>
+        </button>
+        <button class="hud-btn" id="levelsBtn" type="button" aria-label="Level Select">LVL</button>
+        <button class="hud-btn" id="labBtn" type="button" aria-label="AXIOM LAB">LAB</button>
+        <button class="hud-btn" id="sfxBtn" type="button" aria-label="Toggle Sound">SFX</button>
+      </div>
+    </div>
+
+    <div class="pips-bar" id="pipsBar" aria-label="Campaign Progress"></div>
+  </header>
+
+  <!-- Anti-Skip Ad Verification & Hint HUD Banner -->
+  <div class="ad-hud hidden" id="adHud" role="status" aria-live="polite">
+    <div class="ad-hud-text" id="adHudText">VERIFYING AD — STAY ON AD FOR 10s</div>
+    <div class="ad-hud-actions">
+      <a class="open-ad-link" id="openAdLink" href="https://asiafilm.org/4/f69e10cdab16d218fa0656a4154d7611" target="_blank" rel="noopener">OPEN AD</a>
+      <button class="ad-close-btn" id="adCloseBtn" type="button" aria-label="Dismiss">✕</button>
+    </div>
+  </div>
+
+  <!-- Level Solved Banner -->
+  <div class="solve-toast" id="solveToast" aria-live="polite">
+    <div class="solve-sub">4D MANIFOLD LOCKED</div>
+    <div class="solve-title" id="solveTitle">LEVEL 01 COMPLETE</div>
+  </div>
+
+  <!-- Level Selector Modal -->
+  <div class="drawer-backdrop hidden" id="levelBackdrop">
+    <div class="level-modal">
+      <div class="modal-head">
+        <span class="modal-title">SELECT 4D MANIFOLD</span>
+        <button class="ad-close-btn" id="closeModalBtn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="level-grid" id="levelGrid"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Precision 4D Control Dock -->
+  <footer class="hud-bottom">
+    <!-- AXIOM LAB Sandbox Controls -->
+    <div class="lab-strip hidden" id="labStrip">
+      <button class="chip-btn active" data-poly="tesseract" type="button">8-CELL</button>
+      <button class="chip-btn" data-poly="orthoplex" type="button">16-CELL</button>
+      <button class="chip-btn" data-poly="cell24" type="button">24-CELL</button>
+      <button class="chip-btn" data-poly="pentachoron" type="button">5-CELL</button>
+      <button class="chip-btn" id="labSpinBtn" type="button">AUTO-4D</button>
+      <button class="chip-btn" id="labResetBtn" type="button">RESET</button>
+    </div>
+
+    <!-- User Sensitivity Drawer -->
+    <div class="sens-drawer hidden" id="sensDrawer">
+      <button class="sens-preset" data-sens="0.15" type="button">0.15×</button>
+      <button class="sens-preset" data-sens="0.35" type="button">0.35×</button>
+      <button class="sens-preset active" data-sens="0.50" type="button">0.50×</button>
+      <button class="sens-preset" data-sens="1.00" type="button">1.00×</button>
+      <button class="sens-preset" data-sens="1.50" type="button">1.50×</button>
+      <input class="sens-range" id="sensRange" type="range" min="0.10" max="2.00" step="0.05" value="0.50" aria-label="Rotation Sensitivity" />
+    </div>
+
+    <!-- Active SO(4) Plane Pills + SENS Toggle -->
+    <div class="plane-row" id="planeRow">
+      <button class="plane-pill active" data-plane="xw" type="button">
+        <span class="p-name">XW</span>
+        <span class="p-readout" id="read-xw">+0.000</span>
+      </button>
+      <button class="plane-pill" data-plane="yw" type="button">
+        <span class="p-name">YW</span>
+        <span class="p-readout" id="read-yw">+0.000</span>
+      </button>
+      <button class="plane-pill" data-plane="zw" type="button">
+        <span class="p-name">ZW</span>
+        <span class="p-readout" id="read-zw">+0.000</span>
+      </button>
+      <button class="plane-pill" data-plane="xy" type="button">
+        <span class="p-name">XY</span>
+        <span class="p-readout" id="read-xy">+0.000</span>
+      </button>
+      <button class="sens-toggle" id="sensToggleBtn" type="button" aria-label="Control Sensitivity">
+        <span>SENS</span>
+        <span id="sensValText">0.50×</span>
+      </button>
+    </div>
+
+    <!-- Relative Drag Rail + Flanking 0.001 Micro-Nudge Steppers -->
+    <div class="rail-dock">
+      <button class="nudge-btn" id="minusBtn" type="button" aria-label="Decrease by 0.001">−</button>
+      <div class="drag-rail" id="dragRail">
+        <span class="rail-telemetry" id="railTelemetry">XW · +0.000 RAD</span>
+        <div class="rail-track">
+          <div class="rail-ticks" id="railTicks"></div>
+          <div class="rail-cursor" id="railCursor"></div>
+        </div>
+      </div>
+      <button class="nudge-btn" id="plusBtn" type="button" aria-label="Increase by 0.001">+</button>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. CORE CONSTANTS & PERSISTENT STORAGE
+         ======================================================================== */
+      const PI = Math.PI;
+      const TAU = Math.PI * 2;
+      const ADSTERRA_URL = 'https://asiafilm.org/4/f69e10cdab16d218fa0656a4154d7611';
+      const MIN_AD_DWELL_MS = 10000;
+      const HINT_DURATION_MS = 8000;
+      const STORAGE_KEY = 'axiom_w_save_v4';
+
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const wrapRad = (a) => ((a + PI) % TAU + TAU) % TAU - PI;
+      const absDiffRad = (a, b) => Math.abs(wrapRad(a - b));
+      const signedDiffRad = (from, to) => wrapRad(to - from);
+      const lerpRad = (a, b, t) => a + wrapRad(b - a) * t;
+
+      function fmtRad(rad) {
+        const v = wrapRad(rad);
+        const clean = Math.abs(v) < 0.0005 ? 0 : v;
+        return (clean >= 0 ? '+' : '') + clean.toFixed(3);
+      }
+
+      /* ========================================================================
+         2. TRUE SO(4) 4D ROTATION MATRICES & STEREOGRAPHIC/PERSPECTIVE PROJECTION
+         ======================================================================== */
+      const vec4 = (x, y, z, w = 0) => ({ x, y, z, w });
+
+      function rotateSO4(p, r) {
+        let { x, y, z, w } = p;
+        let c, s, nx, ny, nz, nw;
+
+        if (r.xw) {
+          c = Math.cos(r.xw); s = Math.sin(r.xw);
+          nx = x * c - w * s; nw = x * s + w * c;
+          x = nx; w = nw;
+        }
+        if (r.yw) {
+          c = Math.cos(r.yw); s = Math.sin(r.yw);
+          ny = y * c - w * s; nw = y * s + w * c;
+          y = ny; w = nw;
+        }
+        if (r.zw) {
+          c = Math.cos(r.zw); s = Math.sin(r.zw);
+          nz = z * c - w * s; nw = z * s + w * c;
+          z = nz; w = nw;
+        }
+        if (r.xy) {
+          c = Math.cos(r.xy); s = Math.sin(r.xy);
+          nx = x * c - y * s; ny = x * s + y * c;
+          x = nx; y = ny;
+        }
+        if (r.xz) {
+          c = Math.cos(r.xz); s = Math.sin(r.xz);
+          nx = x * c - z * s; nz = x * s + z * c;
+          x = nx; z = nz;
+        }
+        if (r.yz) {
+          c = Math.cos(r.yz); s = Math.sin(r.yz);
+          ny = y * c - z * s; nz = y * s + z * c;
+          y = ny; z = nz;
+        }
+
+        return { x, y, z, w };
+      }
+
+      function project4D(p, cx, cy, scaleBase, d4 = 3.2, d3 = 4.5) {
+        // Stereographic-style 4D -> 3D projection along W axis
+        const wSafe = clamp(p.w, -d4 + 0.65, d4 - 0.65);
+        const s4 = d4 / (d4 - wSafe);
+        const x3 = p.x * s4;
+        const y3 = p.y * s4;
+        const z3 = p.z * s4;
+
+        // Perspective 3D -> 2D projection along Z axis
+        const zSafe = clamp(z3, -d3 + 0.7, d3 - 0.7);
+        const s3 = d3 / (d3 - zSafe);
+
+        return {
+          sx: cx + x3 * s3 * scaleBase,
+          sy: cy - y3 * s3 * scaleBase,
+          z: z3,
+          w: p.w,
+          mag: s3 * s4
+        };
+      }
+
+      /* ========================================================================
+         3. 4D POLYTOPE GENERATORS (5-CELL, 8-CELL, 16-CELL, 24-CELL, DUOPRISM)
+         ======================================================================== */
+      function make5Cell(r = 1.12) {
+        const s5 = Math.sqrt(5);
+        const raw = [
+          [ 1,  1,  1, -1 / s5],
+          [ 1, -1, -1, -1 / s5],
+          [-1,  1, -1, -1 / s5],
+          [-1, -1,  1, -1 / s5],
+          [ 0,  0,  0,  4 / s5]
+        ];
+        const norm = Math.hypot(1, 1, 1, -1 / s5);
+        const verts = raw.map(v => vec4((v[0] / norm) * r, (v[1] / norm) * r, (v[2] / norm) * r, (v[3] / norm) * r));
+        const edges = [];
+        for (let i = 0; i < 5; i++) {
+          for (let j = i + 1; j < 5; j++) edges.push([i, j]);
+        }
+        return { verts, edges };
+      }
+
+      function make8Cell(r = 0.72) {
+        const verts = [];
+        for (let i = 0; i < 16; i++) {
+          verts.push(vec4(
+            (i & 1) ? r : -r,
+            (i & 2) ? r : -r,
+            (i & 4) ? r : -r,
+            (i & 8) ? r : -r
+          ));
+        }
+        const edges = [];
+        for (let i = 0; i < 16; i++) {
+          for (let bit = 0; bit < 4; bit++) {
+            const j = i ^ (1 << bit);
+            if (j > i) edges.push([i, j]);
+          }
+        }
+        return { verts, edges };
+      }
+
+      function make16Cell(r = 1.10) {
+        const verts = [
+          vec4( r, 0, 0, 0), vec4(-r, 0, 0, 0),
+          vec4(0,  r, 0, 0), vec4(0, -r, 0, 0),
+          vec4(0, 0,  r, 0), vec4(0, 0, -r, 0),
+          vec4(0, 0, 0,  r), vec4(0, 0, 0, -r)
+        ];
+        const edges = [];
+        for (let i = 0; i < 8; i++) {
+          for (let j = i + 1; j < 8; j++) {
+            if (Math.floor(i / 2) !== Math.floor(j / 2)) edges.push([i, j]);
+          }
+        }
+        return { verts, edges };
+      }
+
+      function make24Cell(r = 1.12) {
+        const verts = [];
+        const s = r / Math.SQRT2;
+        for (let i = 0; i < 4; i++) {
+          for (let j = i + 1; j < 4; j++) {
+            for (const s1 of [-1, 1]) {
+              for (const s2 of [-1, 1]) {
+                const coords = [0, 0, 0, 0];
+                coords[i] = s1 * s;
+                coords[j] = s2 * s;
+                verts.push(vec4(coords[0], coords[1], coords[2], coords[3]));
+              }
+            }
+          }
+        }
+        const edges = [];
+        const distSqTarget = r * r;
+        for (let i = 0; i < verts.length; i++) {
+          for (let j = i + 1; j < verts.length; j++) {
+            const dx = verts[i].x - verts[j].x;
+            const dy = verts[i].y - verts[j].y;
+            const dz = verts[i].z - verts[j].z;
+            const dw = verts[i].w - verts[j].w;
+            if (Math.abs(dx * dx + dy * dy + dz * dz + dw * dw - distSqTarget) < 0.02) {
+              edges.push([i, j]);
+            }
+          }
+        }
+        return { verts, edges };
+      }
+
+      function makeDuoprism(n = 6, r1 = 0.78, r2 = 0.78) {
+        const verts = [];
+        const edges = [];
+        for (let i = 0; i < n; i++) {
+          const a1 = (i / n) * TAU;
+          for (let j = 0; j < n; j++) {
+            const a2 = (j / n) * TAU;
+            verts.push(vec4(
+              Math.cos(a1) * r1,
+              Math.sin(a1) * r1,
+              Math.cos(a2) * r2,
+              Math.sin(a2) * r2
+            ));
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            const cur = i * n + j;
+            const nextI = ((i + 1) % n) * n + j;
+            const nextJ = i * n + ((j + 1) % n);
+            edges.push([cur, nextI]);
+            edges.push([cur, nextJ]);
+          }
+        }
+        return { verts, edges };
+      }
+
+      const POLY = {
+        pentachoron: make5Cell(1.14),
+        tesseract: make8Cell(0.72),
+        orthoplex: make16Cell(1.10),
+        cell24: make24Cell(1.12),
+        duoprism5: makeDuoprism(5, 0.78, 0.78),
+        duoprism6: makeDuoprism(6, 0.76, 0.76)
+      };
+
+      /* ========================================================================
+         4. 15 ESCALATING ASYMMETRICAL SO(4) LEVELS (NO 0.000 SHORTCUTS)
+         ======================================================================== */
+      const LEVELS = [
+        {
+          id: 1,
+          name: 'TESSERACT APERTURE',
+          shape: POLY.tesseract,
+          planes: ['xw'],
+          init: { xw: 0.480 },
+          target: { xw: -0.580 }
+        },
+        {
+          id: 2,
+          name: 'PENTACHORON FOLD',
+          shape: POLY.pentachoron,
+          planes: ['xw'],
+          init: { xw: -0.440 },
+          target: { xw: 0.715 }
+        },
+        {
+          id: 3,
+          name: 'ORTHOPLEX PHASE',
+          shape: POLY.orthoplex,
+          planes: ['xw', 'yw'],
+          init: { xw: 0.360, yw: -0.410 },
+          target: { xw: -0.640, yw: 0.485 }
+        },
+        {
+          id: 4,
+          name: 'DUOPRISM-5 TORUS',
+          shape: POLY.duoprism5,
+          planes: ['xw', 'yw'],
+          init: { xw: -0.350, yw: 0.420 },
+          target: { xw: 0.545, yw: -0.680 }
+        },
+        {
+          id: 5,
+          name: 'HYPERCUBE SHEAR',
+          shape: POLY.tesseract,
+          planes: ['xw', 'yw'],
+          init: { xw: 0.430, yw: 0.340 },
+          target: { xw: -0.765, yw: -0.435 }
+        },
+        {
+          id: 6,
+          name: 'CHIRAL 24-CELL',
+          shape: POLY.cell24,
+          planes: ['xw', 'yw'],
+          init: { xw: -0.390, yw: -0.320 },
+          target: { xw: 0.625, yw: 0.755 }
+        },
+        {
+          id: 7,
+          name: 'TRI-PLANE SIMPLEX',
+          shape: POLY.pentachoron,
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: 0.380, yw: -0.350, zw: 0.310 },
+          target: { xw: -0.520, yw: 0.615, zw: -0.735 }
+        },
+        {
+          id: 8,
+          name: 'DUOPRISM-6 ECLIPSE',
+          shape: POLY.duoprism6,
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: -0.310, yw: 0.370, zw: -0.390 },
+          target: { xw: 0.680, yw: -0.540, zw: 0.455 }
+        },
+        {
+          id: 9,
+          name: '16-CELL CONVERGENCE',
+          shape: POLY.orthoplex,
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: 0.330, yw: 0.290, zw: -0.360 },
+          target: { xw: -0.745, yw: -0.610, zw: 0.560 }
+        },
+        {
+          id: 10,
+          name: 'TESSERACT TRI-LOCK',
+          shape: POLY.tesseract,
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: -0.410, yw: -0.340, zw: 0.420 },
+          target: { xw: 0.595, yw: 0.670, zw: -0.585 }
+        },
+        {
+          id: 11,
+          name: 'ICOSITETRACHORON',
+          shape: POLY.cell24,
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: 0.290, yw: -0.410, zw: 0.360 },
+          target: { xw: -0.665, yw: 0.730, zw: -0.490 }
+        },
+        {
+          id: 12,
+          name: 'COUPLED DUOPRISM',
+          shape: POLY.duoprism6,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.16 },
+          init: { xw: 0.350, yw: -0.310, zw: 0.280, xy: -0.290 },
+          target: { xw: -0.560, yw: 0.640, zw: -0.690, xy: 0.475 }
+        },
+        {
+          id: 13,
+          name: 'SO(4) PHASE DRIFT',
+          shape: POLY.tesseract,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.19 },
+          init: { xw: -0.270, yw: 0.360, zw: -0.320, xy: 0.330 },
+          target: { xw: 0.710, yw: -0.625, zw: 0.540, xy: -0.585 }
+        },
+        {
+          id: 14,
+          name: 'ORTHOPLEX SINGULARITY',
+          shape: POLY.orthoplex,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.22 },
+          init: { xw: 0.320, yw: 0.280, zw: -0.290, xy: -0.350 },
+          target: { xw: -0.695, yw: -0.740, zw: 0.630, xy: 0.515 }
+        },
+        {
+          id: 15,
+          name: 'THE 24-CELL APEX',
+          shape: POLY.cell24,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.25 },
+          init: { xw: -0.290, yw: 0.310, zw: 0.350, xy: 0.280 },
+          target: { xw: 0.775, yw: -0.685, zw: -0.610, xy: -0.440 }
+        }
+      ];
+
+      /* ========================================================================
+         5. PROCEDURAL WEB AUDIO ENGINE (PROXIMITY HUM + HARMONIC LOCK CHORD)
+         ======================================================================== */
+      class AxiomAudio {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.humOsc = null;
+          this.humGain = null;
+          this.enabled = true;
+          this.booted = false;
+          this.lastStep = null;
+        }
+
+        boot() {
+          if (this.booted) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.enabled ? 0.22 : 0;
+            this.master.connect(this.ctx.destination);
+
+            // Continuous subtle proximity hum
+            this.humOsc = this.ctx.createOscillator();
+            this.humGain = this.ctx.createGain();
+            this.humOsc.type = 'sine';
+            this.humOsc.frequency.value = 110;
+            this.humGain.gain.value = 0.0001;
+            this.humOsc.connect(this.humGain);
+            this.humGain.connect(this.master);
+            this.humOsc.start();
+            this.booted = true;
+          } catch (_) {
+            this.booted = false;
+          }
+        }
+
+        setEnabled(flag) {
+          this.enabled = flag;
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(flag ? 0.22 : 0, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        updateProximity(syncRatio, active) {
+          if (!this.booted || !this.ctx || !this.humGain || !this.humOsc) return;
+          const now = this.ctx.currentTime;
+          if (!this.enabled || !active || syncRatio < 0.55) {
+            this.humGain.gain.setTargetAtTime(0.0001, now, 0.12);
+            return;
+          }
+          const t = (syncRatio - 0.55) / 0.45;
+          this.humOsc.frequency.setTargetAtTime(110 + t * 220, now, 0.08);
+          this.humGain.gain.setTargetAtTime(0.015 + t * 0.045, now, 0.08);
+        }
+
+        tick(rad) {
+          const step = Math.round(rad * 25);
+          if (step === this.lastStep) return;
+          this.lastStep = step;
+          try { if (navigator.vibrate) navigator.vibrate(4); } catch (_) {}
+          if (!this.booted || !this.enabled || !this.ctx) return;
+
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(step % 10 === 0 ? 760 : 520, now);
+          g.gain.setValueAtTime(0.025, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.025);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        }
+
+        chime(notes) {
+          if (!this.booted || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.04);
+            g.gain.setValueAtTime(0.001, now + i * 0.04);
+            g.gain.linearRampToValueAtTime(0.09, now + i * 0.04 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65 + i * 0.08);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(now + i * 0.04);
+            osc.stop(now + 0.75 + i * 0.08);
+          });
+        }
+      }
+
+      /* ========================================================================
+         6. DOM BINDINGS & PERSISTENT STATE
+         ======================================================================== */
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const sfx = new AxiomAudio();
+
+      const syncPill = document.getElementById('syncPill');
+      const levelLabel = document.getElementById('levelLabel');
+      const hintBtn = document.getElementById('hintBtn');
+      const hintBtnLabel = document.getElementById('hintBtnLabel');
+      const levelsBtn = document.getElementById('levelsBtn');
+      const labBtn = document.getElementById('labBtn');
+      const sfxBtn = document.getElementById('sfxBtn');
+      const pipsBar = document.getElementById('pipsBar');
+
+      const adHud = document.getElementById('adHud');
+      const adHudText = document.getElementById('adHudText');
+      const openAdLink = document.getElementById('openAdLink');
+      const adCloseBtn = document.getElementById('adCloseBtn');
+
+      const solveToast = document.getElementById('solveToast');
+      const solveTitle = document.getElementById('solveTitle');
+      const levelBackdrop = document.getElementById('levelBackdrop');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const levelGrid = document.getElementById('levelGrid');
+
+      const labStrip = document.getElementById('labStrip');
+      const labPolyBtns = Array.from(labStrip.querySelectorAll('[data-poly]'));
+      const labSpinBtn = document.getElementById('labSpinBtn');
+      const labResetBtn = document.getElementById('labResetBtn');
+
+      const sensDrawer = document.getElementById('sensDrawer');
+      const sensPresets = Array.from(sensDrawer.querySelectorAll('.sens-preset'));
+      const sensRange = document.getElementById('sensRange');
+      const sensToggleBtn = document.getElementById('sensToggleBtn');
+      const sensValText = document.getElementById('sensValText');
+
+      const planeRow = document.getElementById('planeRow');
+      const planePills = Array.from(planeRow.querySelectorAll('.plane-pill'));
+      const readEls = {
+        xw: document.getElementById('read-xw'),
+        yw: document.getElementById('read-yw'),
+        zw: document.getElementById('read-zw'),
+        xy: document.getElementById('read-xy')
+      };
+
+      const minusBtn = document.getElementById('minusBtn');
+      const plusBtn = document.getElementById('plusBtn');
+      const dragRail = document.getElementById('dragRail');
+      const railTelemetry = document.getElementById('railTelemetry');
+      const railTicks = document.getElementById('railTicks');
+      const railCursor = document.getElementById('railCursor');
+
+      for (let i = 0; i <= 20; i++) {
+        const tick = document.createElement('div');
+        tick.className = 'rail-tick' + (i % 5 === 0 ? ' major' : '');
+        railTicks.appendChild(tick);
+      }
+
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      const saved = loadSave() || {};
+      const state = {
+        levelIdx: clamp(Number(saved.levelIdx) || 0, 0, LEVELS.length - 1),
+        unlockedMax: clamp(Number(saved.unlockedMax) || 0, 0, LEVELS.length - 1),
+        solved: new Set(Array.isArray(saved.solved) ? saved.solved : []),
+        sens: Number.isFinite(Number(saved.sens)) ? clamp(Number(saved.sens), 0.10, 2.00) : 0.50,
+        sensOpen: false,
+        labMode: false,
+        labPoly: 'tesseract',
+        labSpin: false,
+        activePlane: 'xw',
+        rot: { xw: 0, yw: 0, zw: 0, xy: 0, xz: 0.42, yz: 0.30 },
+        vel: { xz: 0, yz: 0 },
+        sync: 0,
+        lockHold: 0,
+        solving: false,
+        solveAnim: 0,
+        // Ad & Hint State
+        adPending: false,
+        adLeftAt: 0,
+        adAccumulatedMs: 0,
+        hintPlane: null,
+        hintExpiresAt: 0,
+        width: window.innerWidth || 360,
+        height: window.innerHeight || 640,
+        dpr: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      function persist() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            levelIdx: state.levelIdx,
+            unlockedMax: Math.max(state.unlockedMax, state.levelIdx),
+            solved: Array.from(state.solved),
+            sens: state.sens,
+            savedAngles: state.labMode ? null : {
+              levelIdx: state.levelIdx,
+              xw: state.rot.xw,
+              yw: state.rot.yw,
+              zw: state.rot.zw,
+              xy: state.rot.xy
+            }
+          }));
+        } catch (_) {}
+      }
+
+      /* ========================================================================
+         7. DUAL-MODE MONETIZATION & 10-SECOND ANTI-SKIP AD VERIFICATION ENGINE
+         ======================================================================== */
+      function grantTacticalHint() {
+        if (state.labMode || state.solving) return;
+        const lvl = LEVELS[state.levelIdx];
+        let worstPlane = lvl.planes[0];
+        let maxErr = -1;
+
+        lvl.planes.forEach(p => {
+          const err = absDiffRad(state.rot[p], lvl.target[p] || 0);
+          if (err > maxErr) {
+            maxErr = err;
+            worstPlane = p;
+          }
+        });
+
+        state.adPending = false;
+        state.adLeftAt = 0;
+        state.adAccumulatedMs = 0;
+        state.hintPlane = worstPlane;
+        state.hintExpiresAt = Date.now() + HINT_DURATION_MS;
+        state.activePlane = worstPlane;
+
+        hintBtn.classList.remove('verifying');
+        hintBtn.classList.add('unlocked');
+        adHud.classList.remove('hidden', 'crimson');
+        adHud.classList.add('verified');
+        openAdLink.style.display = 'none';
+        sfx.chime([523.25, 659.25, 783.99]);
+        try { if (navigator.vibrate) navigator.vibrate([15, 30, 15]); } catch (_) {}
+        refreshUI();
+      }
+
+      function beginAdsterraVerification(openTab) {
+        if (state.labMode || state.solving) return;
+        state.adPending = true;
+        state.adLeftAt = 0;
+        state.adAccumulatedMs = 0;
+        state.hintPlane = null;
+        state.hintExpiresAt = 0;
+
+        hintBtn.classList.remove('unlocked');
+        hintBtn.classList.add('verifying');
+        hintBtnLabel.textContent = '10s AD';
+
+        adHud.classList.remove('hidden', 'crimson', 'verified');
+        openAdLink.style.display = 'inline-flex';
+        adHudText.textContent = 'VERIFYING AD — STAY ON AD FOR 10s TO UNLOCK';
+
+        if (openTab) {
+          try {
+            window.open(ADSTERRA_URL, '_blank', 'noopener,noreferrer');
+          } catch (_) {}
+        }
+      }
+
+      window.AXIOM_REQUEST_HINT_AD = function requestHintAd(onReward) {
+        const rewardFn = typeof onReward === 'function' ? onReward : grantTacticalHint;
+
+        // 1. Portal SDK Auto-Detect (CrazyGames v2/v3 or GameDistribution)
+        try {
+          if (window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.ad && typeof window.CrazyGames.SDK.ad.requestAd === 'function') {
+            window.CrazyGames.SDK.ad.requestAd('rewarded', {
+              adFinished: () => rewardFn(),
+              adError: () => beginAdsterraVerification(true),
+              adStarted: () => {}
+            });
+            return;
+          }
+          if (window.gdsdk && typeof window.gdsdk.showAd === 'function') {
+            window.gdsdk.showAd('rewarded')
+              .then(() => rewardFn())
+              .catch(() => beginAdsterraVerification(true));
+            return;
+          }
+        } catch (_) {}
+
+        // 2. Standalone GitHub Pages / Itch.io -> Adsterra SmartLink + 10s Anti-Skip Lock
+        beginAdsterraVerification(true);
+      };
+
+      // Anti-Skip Wall-Clock Dwell Enforcement
+      function onLeaveGameTab() {
+        if (state.adPending && state.adLeftAt === 0) {
+          state.adLeftAt = Date.now();
+        }
+      }
+
+      function onReturnToGameTab() {
+        if (!state.adPending || state.adLeftAt === 0) return;
+        const sessionAwayMs = Date.now() - state.adLeftAt;
+        state.adLeftAt = 0;
+        state.adAccumulatedMs += Math.max(0, sessionAwayMs);
+
+        if (state.adAccumulatedMs >= MIN_AD_DWELL_MS) {
+          grantTacticalHint();
+        } else {
+          const secs = Math.floor(state.adAccumulatedMs / 1000);
+          adHud.classList.remove('hidden', 'verified');
+          adHud.classList.add('crimson');
+          openAdLink.style.display = 'inline-flex';
+          adHudText.textContent = `AD SKIPPED (${secs}s/10s) — STAY AT LEAST 10s TO UNLOCK`;
+          try { if (navigator.vibrate) navigator.vibrate([40, 40, 40]); } catch (_) {}
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) onLeaveGameTab();
+        else onReturnToGameTab();
+      });
+      window.addEventListener('blur', onLeaveGameTab);
+      window.addEventListener('focus', onReturnToGameTab);
+
+      openAdLink.addEventListener('click', () => {
+        sfx.boot();
+        if (!state.adPending) {
+          beginAdsterraVerification(false);
+        }
+      });
+
+      adCloseBtn.addEventListener('click', () => {
+        adHud.classList.add('hidden');
+        if (state.adPending) {
+          state.adPending = false;
+          state.adLeftAt = 0;
+          state.adAccumulatedMs = 0;
+          hintBtn.classList.remove('verifying');
+          hintBtnLabel.textContent = 'HINT';
+        }
+      });
+
+      function updateHintBanner(nowMs) {
+        if (!state.hintPlane) return;
+        const remMs = state.hintExpiresAt - nowMs;
+        if (remMs <= 0 || state.labMode || state.solving) {
+          state.hintPlane = null;
+          state.hintExpiresAt = 0;
+          hintBtn.classList.remove('unlocked');
+          hintBtnLabel.textContent = 'HINT';
+          adHud.classList.add('hidden');
+          refreshUI();
+          return;
+        }
+
+        const remSec = Math.ceil(remMs / 1000);
+        hintBtnLabel.textContent = `${remSec}s`;
+
+        const lvl = LEVELS[state.levelIdx];
+        const tgt = lvl.target[state.hintPlane] || 0;
+        const diff = signedDiffRad(state.rot[state.hintPlane], tgt);
+        const absErr = Math.abs(diff);
+        const pName = state.hintPlane.toUpperCase();
+
+        if (absErr <= 0.014) {
+          adHudText.textContent = `AD VERIFIED (${remSec}s) · ${pName} ◈ ALIGNED`;
+        } else if (diff > 0) {
+          adHudText.textContent = `AD VERIFIED (${remSec}s) · ${pName} ▶ +${absErr.toFixed(3)} RAD`;
+        } else {
+          adHudText.textContent = `AD VERIFIED (${remSec}s) · ${pName} ◀ −${absErr.toFixed(3)} RAD`;
+        }
+      }
+
+      /* ========================================================================
+         8. UI SYNCHRONIZATION, LEVEL SELECTOR & SENSITIVITY SYSTEM
+         ======================================================================== */
+      function renderPips() {
+        pipsBar.innerHTML = '';
+        LEVELS.forEach((_, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const unlocked = idx <= state.unlockedMax || state.solved.has(idx);
+          btn.className = 'pip' +
+            (idx === state.levelIdx ? ' current' : '') +
+            (state.solved.has(idx) ? ' solved' : '') +
+            (unlocked ? ' unlocked' : ' locked');
+          btn.setAttribute('aria-label', `Level ${idx + 1}`);
+          btn.innerHTML = '<span></span>';
+          btn.addEventListener('click', () => {
+            sfx.boot();
+            if (unlocked) loadLevel(idx, false);
+          });
+          pipsBar.appendChild(btn);
+        });
+      }
+
+      function renderLevelModal() {
+        levelGrid.innerHTML = '';
+        LEVELS.forEach((lvl, idx) => {
+          const unlocked = idx <= state.unlockedMax || state.solved.has(idx);
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'lvl-card' +
+            (idx === state.levelIdx ? ' current' : '') +
+            (state.solved.has(idx) ? ' solved' : '') +
+            (unlocked ? '' : ' locked');
+          card.innerHTML = `
+            <span class="lvl-card-num">LVL ${String(lvl.id).padStart(2, '0')}</span>
+            <span class="lvl-card-meta">${lvl.planes.length}D · ${unlocked ? (state.solved.has(idx) ? 'LOCKED ✓' : 'ACTIVE') : 'SEALED'}</span>
+          `;
+          card.addEventListener('click', () => {
+            sfx.boot();
+            if (!unlocked) return;
+            levelBackdrop.classList.add('hidden');
+            loadLevel(idx, false);
+          });
+          levelGrid.appendChild(card);
+        });
+      }
+
+      function updateSensUI() {
+        sensValText.textContent = `${state.sens.toFixed(2)}×`;
+        sensToggleBtn.classList.toggle('active', state.sensOpen);
+        sensDrawer.classList.toggle('hidden', !state.sensOpen);
+        sensRange.value = state.sens.toFixed(2);
+        sensPresets.forEach(chip => {
+          const val = parseFloat(chip.dataset.sens);
+          chip.classList.toggle('active', Math.abs(val - state.sens) < 0.015);
+        });
+      }
+
+      function setSensitivity(val) {
+        state.sens = clamp(Math.round(val * 20) / 20, 0.10, 2.00);
+        updateSensUI();
+        persist();
+      }
+
+      function refreshUI() {
+        const allowed = state.labMode ? ['xw', 'yw', 'zw', 'xy'] : LEVELS[state.levelIdx].planes;
+        if (!allowed.includes(state.activePlane)) {
+          state.activePlane = allowed[0];
+        }
+
+        planePills.forEach(pill => {
+          const p = pill.dataset.plane;
+          const show = allowed.includes(p);
+          pill.classList.toggle('hidden', !show);
+          pill.classList.toggle('active', p === state.activePlane);
+          pill.classList.toggle('hint-highlight', !state.labMode && state.hintPlane === p);
+          if (readEls[p]) readEls[p].textContent = fmtRad(state.rot[p]);
+        });
+
+        const curVal = wrapRad(state.rot[state.activePlane]);
+        const pct = ((curVal / PI) + 1) * 50;
+        railCursor.style.left = `${pct}%`;
+        railCursor.classList.toggle('aligned', !state.labMode && state.sync >= 0.97);
+        railTelemetry.textContent = `${state.activePlane.toUpperCase()} · ${fmtRad(curVal)} RAD`;
+
+        if (state.labMode) {
+          syncPill.textContent = '4D SANDBOX';
+          syncPill.classList.remove('locked-state');
+        } else {
+          const pctInt = Math.round(state.sync * 100);
+          syncPill.textContent = `${pctInt}% SYNC`;
+          syncPill.classList.toggle('locked-state', pctInt >= 97);
+        }
+      }
+
+      function loadLevel(idx, restoreSavedAngles) {
+        state.levelIdx = idx;
+        const lvl = LEVELS[idx];
+        levelLabel.textContent = `${String(lvl.id).padStart(2, '0')} · ${lvl.name}`;
+
+        const useSaved = restoreSavedAngles && saved.savedAngles && saved.savedAngles.levelIdx === idx;
+        state.rot = {
+          xw: useSaved ? (Number(saved.savedAngles.xw) || 0) : (lvl.init.xw || 0),
+          yw: useSaved ? (Number(saved.savedAngles.yw) || 0) : (lvl.init.yw || 0),
+          zw: useSaved ? (Number(saved.savedAngles.zw) || 0) : (lvl.init.zw || 0),
+          xy: useSaved ? (Number(saved.savedAngles.xy) || 0) : (lvl.init.xy || 0),
+          xz: 0.42,
+          yz: 0.30
+        };
+        state.vel = { xz: 0, yz: 0 };
+        state.activePlane = lvl.planes[0];
+        state.lockHold = 0;
+        state.solving = false;
+        state.solveAnim = 0;
+        state.hintPlane = null;
+        state.hintExpiresAt = 0;
+        state.adPending = false;
+        state.adLeftAt = 0;
+        state.adAccumulatedMs = 0;
+
+        hintBtn.classList.remove('verifying', 'unlocked');
+        hintBtnLabel.textContent = 'HINT';
+        adHud.classList.add('hidden');
+        solveToast.classList.remove('visible');
+
+        state.sync = computeSync(lvl, state.rot);
+        renderPips();
+        refreshUI();
+        persist();
+      }
+
+      function rotateActivePlane(deltaRad) {
+        state.rot[state.activePlane] = wrapRad(state.rot[state.activePlane] + deltaRad);
+        if (!state.labMode) {
+          const lvl = LEVELS[state.levelIdx];
+          if (lvl.coupling && lvl.coupling.from === state.activePlane) {
+            const coupledAxis = lvl.coupling.to;
+            state.rot[coupledAxis] = wrapRad(state.rot[coupledAxis] + deltaRad * lvl.coupling.ratio);
+          }
+        }
+        persist();
+      }
+
+      /* ========================================================================
+         9. TOUCH/POINTER HANDLERS (RELATIVE DRAG + 0.001 MICRO-NUDGE STEPPERS)
+         ======================================================================== */
+      // 3D Camera Orbit on Upper Canvas
+      let orbitActive = false;
+      let orbitLastX = 0;
+      let orbitLastY = 0;
+
+      canvas.addEventListener('pointerdown', e => {
+        sfx.boot();
+        orbitActive = true;
+        orbitLastX = e.clientX;
+        orbitLastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!orbitActive) return;
+        const dx = e.clientX - orbitLastX;
+        const dy = e.clientY - orbitLastY;
+        orbitLastX = e.clientX;
+        orbitLastY = e.clientY;
+        state.rot.xz += dx * 0.0065;
+        state.rot.yz += dy * 0.0065;
+        state.vel.xz = dx * 0.002;
+        state.vel.yz = dy * 0.002;
+      });
+
+      const endOrbit = () => { orbitActive = false; };
+      canvas.addEventListener('pointerup', endOrbit);
+      canvas.addEventListener('pointercancel', endOrbit);
+
+      // Relative Delta Touch Drag Rail (Zero Jump, Zero Inertia/Overshoot on Lift)
+      let railActive = false;
+      let railLastX = 0;
+
+      dragRail.addEventListener('pointerdown', e => {
+        sfx.boot();
+        if (state.solving) return;
+        railActive = true;
+        railLastX = e.clientX;
+        dragRail.classList.add('dragging');
+        dragRail.setPointerCapture(e.pointerId);
+      });
+
+      dragRail.addEventListener('pointermove', e => {
+        if (!railActive || state.solving) return;
+        const rect = dragRail.getBoundingClientRect();
+        const usableW = Math.max(rect.width - 28, 40);
+        const dx = e.clientX - railLastX;
+        railLastX = e.clientX;
+
+        const deltaRad = (dx / usableW) * TAU * state.sens;
+        rotateActivePlane(deltaRad);
+        sfx.tick(state.rot[state.activePlane]);
+        refreshUI();
+      });
+
+      const endRail = () => {
+        railActive = false;
+        dragRail.classList.remove('dragging');
+      };
+      dragRail.addEventListener('pointerup', endRail);
+      dragRail.addEventListener('pointercancel', endRail);
+
+      // Surgical 0.001 Rad Micro-Nudge Buttons (- / +)
+      function nudgeExact(stepRad) {
+        sfx.boot();
+        if (state.solving) return;
+        const snapped = Math.round(wrapRad(state.rot[state.activePlane]) * 1000) / 1000;
+        const target = wrapRad(snapped + stepRad);
+        const delta = signedDiffRad(state.rot[state.activePlane], target);
+        rotateActivePlane(delta);
+        sfx.tick(state.rot[state.activePlane]);
+        refreshUI();
+      }
+
+      function bindNudgeButton(btn, stepRad) {
+        let delayId = null;
+        let repeatId = null;
+        const clearTimers = () => {
+          clearTimeout(delayId);
+          clearInterval(repeatId);
+          delayId = null;
+          repeatId = null;
+        };
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          nudgeExact(stepRad);
+          clearTimers();
+          delayId = setTimeout(() => {
+            repeatId = setInterval(() => nudgeExact(stepRad), 55);
+          }, 300);
+        });
+        btn.addEventListener('pointerup', clearTimers);
+        btn.addEventListener('pointercancel', clearTimers);
+        btn.addEventListener('pointerleave', clearTimers);
+      }
+
+      bindNudgeButton(minusBtn, -0.001);
+      bindNudgeButton(plusBtn, 0.001);
+
+      // Plane Pills
+      planePills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          sfx.boot();
+          state.activePlane = pill.dataset.plane;
+          refreshUI();
+        });
+      });
+
+      // Sensitivity Controls
+      sensToggleBtn.addEventListener('click', () => {
+        sfx.boot();
+        state.sensOpen = !state.sensOpen;
+        updateSensUI();
+      });
+
+      sensPresets.forEach(chip => {
+        chip.addEventListener('click', () => {
+          sfx.boot();
+          setSensitivity(parseFloat(chip.dataset.sens));
+        });
+      });
+
+      sensRange.addEventListener('input', () => {
+        sfx.boot();
+        setSensitivity(parseFloat(sensRange.value));
+      });
+
+      // Top HUD Buttons
+      hintBtn.addEventListener('click', () => {
+        sfx.boot();
+        if (state.labMode || state.solving) return;
+        window.AXIOM_REQUEST_HINT_AD(() => grantTacticalHint());
+      });
+
+      levelsBtn.addEventListener('click', () => {
+        sfx.boot();
+        if (state.labMode) return;
+        renderLevelModal();
+        levelBackdrop.classList.remove('hidden');
+      });
+
+      closeModalBtn.addEventListener('click', () => {
+        levelBackdrop.classList.add('hidden');
+      });
+
+      levelBackdrop.addEventListener('click', e => {
+        if (e.target === levelBackdrop) levelBackdrop.classList.add('hidden');
+      });
+
+      sfxBtn.addEventListener('click', () => {
+        sfx.boot();
+        sfx.setEnabled(!sfx.enabled);
+        sfxBtn.classList.toggle('muted', !sfx.enabled);
+      });
+
+      // AXIOM LAB Sandbox Controls
+      labBtn.addEventListener('click', () => {
+        sfx.boot();
+        state.labMode = !state.labMode;
+        labBtn.classList.toggle('active', state.labMode);
+        labStrip.classList.toggle('hidden', !state.labMode);
+        pipsBar.classList.toggle('hidden', state.labMode);
+        hintBtn.classList.toggle('hidden', state.labMode);
+        levelsBtn.classList.toggle('hidden', state.labMode);
+        adHud.classList.add('hidden');
+        solveToast.classList.remove('visible');
+
+        if (state.labMode) {
+          state.solving = false;
+          levelLabel.textContent = `AXIOM LAB · ${state.labPoly.toUpperCase()}`;
+          state.rot = { xw: 0.35, yw: -0.22, zw: 0.18, xy: 0, xz: 0.44, yz: 0.32 };
+          refreshUI();
+        } else {
+          loadLevel(state.levelIdx, false);
+        }
+      });
+
+      labPolyBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfx.boot();
+          state.labPoly = btn.dataset.poly;
+          labPolyBtns.forEach(b => b.classList.toggle('active', b === btn));
+          levelLabel.textContent = `AXIOM LAB · ${state.labPoly.toUpperCase()}`;
+        });
+      });
+
+      labSpinBtn.addEventListener('click', () => {
+        sfx.boot();
+        state.labSpin = !state.labSpin;
+        labSpinBtn.classList.toggle('active', state.labSpin);
+      });
+
+      labResetBtn.addEventListener('click', () => {
+        sfx.boot();
+        state.rot = { xw: 0, yw: 0, zw: 0, xy: 0, xz: 0.44, yz: 0.32 };
+        refreshUI();
+      });
+
+      /* ========================================================================
+         10. SOLVE EVALUATION (<= 0.014 RAD) & REAL-TIME 4D CANVAS RENDERER
+         ======================================================================== */
+      const LOCK_TOLERANCE_RAD = 0.014;
+      const LOCK_HOLD_SECONDS = 0.45;
+
+      function computeSync(lvl, rot) {
+        let sumSq = 0;
+        lvl.planes.forEach(p => {
+          const d = absDiffRad(rot[p], lvl.target[p] || 0);
+          sumSq += d * d;
+        });
+        const normDist = Math.sqrt(sumSq) / (Math.sqrt(lvl.planes.length) * 1.45);
+        return clamp(1 - normDist, 0, 1);
+      }
+
+      function isFullyAligned(lvl, rot) {
+        for (let i = 0; i < lvl.planes.length; i++) {
+          const p = lvl.planes[i];
+          if (absDiffRad(rot[p], lvl.target[p] || 0) > LOCK_TOLERANCE_RAD) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function resizeCanvas() {
+        state.width = window.innerWidth || document.documentElement.clientWidth || 360;
+        state.height = window.innerHeight || document.documentElement.clientHeight || 640;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        canvas.style.width = `${state.width}px`;
+        canvas.style.height = `${state.height}px`;
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      let prevPerf = performance.now();
+
+      function frame(nowPerf) {
+        const dt = Math.min((nowPerf - prevPerf) / 1000, 0.05);
+        prevPerf = nowPerf;
+        const nowMs = Date.now();
+
+        const lvl = LEVELS[state.levelIdx];
+
+        // Gentle 3D camera inertia & ambient drift
+        if (!orbitActive) {
+          state.rot.xz += state.vel.xz * dt * 15;
+          state.rot.yz += state.vel.yz * dt * 15;
+          state.vel.xz *= Math.pow(0.04, dt);
+          state.vel.yz *= Math.pow(0.04, dt);
+          if (!railActive) {
+            state.rot.xz += dt * 0.055;
+          }
+        }
+
+        if (state.labMode) {
+          if (state.labSpin && !railActive) {
+            state.rot.xw = wrapRad(state.rot.xw + dt * 0.52);
+            state.rot.zw = wrapRad(state.rot.zw + dt * 0.34);
+          }
+          sfx.updateProximity(0, false);
+          refreshUI();
+        } else if (!state.solving) {
+          const aligned = !railActive && isFullyAligned(lvl, state.rot);
+          if (aligned) {
+            lvl.planes.forEach(p => {
+              state.rot[p] = lerpRad(state.rot[p], lvl.target[p] || 0, Math.min(1, dt * 9));
+            });
+            state.lockHold += dt;
+            if (state.lockHold >= LOCK_HOLD_SECONDS) {
+              state.solving = true;
+              state.solveAnim = 0;
+              state.solved.add(state.levelIdx);
+              if (state.levelIdx + 1 < LEVELS.length) {
+                state.unlockedMax = Math.max(state.unlockedMax, state.levelIdx + 1);
+              }
+              persist();
+              renderPips();
+              adHud.classList.add('hidden');
+              solveTitle.textContent = `LEVEL ${String(lvl.id).padStart(2, '0')} COMPLETE`;
+              solveToast.classList.add('visible');
+              sfx.updateProximity(0, false);
+              sfx.chime([261.63, 329.63, 392.00, 523.25, 659.25]);
+              try { if (navigator.vibrate) navigator.vibrate([20, 40, 35]); } catch (_) {}
+            }
+          } else {
+            state.lockHold = 0;
+          }
+
+          updateHintBanner(nowMs);
+          state.sync = computeSync(lvl, state.rot);
+          sfx.updateProximity(state.sync, true);
+          refreshUI();
+        } else {
+          state.solveAnim += dt;
+          lvl.planes.forEach(p => {
+            state.rot[p] = lerpRad(state.rot[p], lvl.target[p] || 0, Math.min(1, dt * 12));
+          });
+          state.sync = 1;
+          refreshUI();
+
+          if (state.solveAnim >= 1.65) {
+            loadLevel((state.levelIdx + 1) % LEVELS.length, false);
+          }
+        }
+
+        // Render Obsidian Cosmic Field & 4D Polytopes
+        ctx.save();
+        ctx.scale(state.dpr, state.dpr);
+
+        const cx = state.width * 0.5;
+        const cy = state.height * 0.45;
+        const maxR = Math.hypot(state.width, state.height) * 0.65;
+
+        const bg = ctx.createRadialGradient(cx, cy, maxR * 0.04, cx, cy, maxR);
+        bg.addColorStop(0, '#0d1322');
+        bg.addColorStop(1, '#06080d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        // Subtle alignment resonance aura
+        if (!state.labMode && state.sync > 0.72) {
+          const k = Math.pow((state.sync - 0.72) / 0.28, 2);
+          const aura = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(state.width, state.height) * 0.36);
+          aura.addColorStop(0, `rgba(0, 255, 163, ${(k * 0.14).toFixed(3)})`);
+          aura.addColorStop(1, 'rgba(6, 8, 13, 0)');
+          ctx.fillStyle = aura;
+          ctx.fillRect(0, 0, state.width, state.height);
+        }
+
+        const scaleBase = Math.min(state.width, state.height) * 0.245;
+        const activePoly = state.labMode ? POLY[state.labPoly] : lvl.shape;
+
+        // 1. Target 4D Silhouette (Crisp Dashed Slate/Amber Lines)
+        if (!state.labMode) {
+          const targetRot = {
+            xw: lvl.target.xw || 0,
+            yw: lvl.target.yw || 0,
+            zw: lvl.target.zw || 0,
+            xy: lvl.target.xy || 0,
+            xz: state.rot.xz,
+            yz: state.rot.yz
+          };
+          const tPts = activePoly.verts.map(v => project4D(rotateSO4(v, targetRot), cx, cy, scaleBase));
+
+          ctx.save();
+          ctx.setLineDash([4, 5]);
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = `rgba(255, 184, 0, ${(0.34 + state.sync * 0.42).toFixed(3)})`;
+          for (let i = 0; i < activePoly.edges.length; i++) {
+            const [a, b] = activePoly.edges[i];
+            ctx.beginPath();
+            ctx.moveTo(tPts[a].sx, tPts[a].sy);
+            ctx.lineTo(tPts[b].sx, tPts[b].sy);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 2. Player's Active 4D Polytope (Cyan #00f0ff -> Radiant Emerald #00ffa3)
+        const pVerts = activePoly.verts.map(v => {
+          const p4 = rotateSO4(v, state.rot);
+          return { p4, p2: project4D(p4, cx, cy, scaleBase) };
+        });
+
+        const lockMix = state.labMode ? 0 : Math.pow(state.sync, 2.4);
+        const rCol = Math.round(lerp(0, 0, lockMix));
+        const gCol = Math.round(lerp(240, 255, lockMix));
+        const bCol = Math.round(lerp(255, 163, lockMix));
+
+        const sortedEdges = activePoly.edges.map(([a, b]) => {
+          const va = pVerts[a];
+          const vb = pVerts[b];
+          return {
+            va,
+            vb,
+            zAvg: (va.p2.z + vb.p2.z) * 0.5,
+            wAvg: (va.p4.w + vb.p4.w) * 0.5
+          };
+        }).sort((m, n) => m.zAvg - n.zAvg);
+
+        ctx.lineCap = 'round';
+        for (let i = 0; i < sortedEdges.length; i++) {
+          const { va, vb, wAvg } = sortedEdges[i];
+          const wNorm = clamp((wAvg + 1.3) / 2.6, 0, 1);
+          const alpha = 0.44 + wNorm * 0.52;
+          ctx.lineWidth = 1.2 + wNorm * 0.95;
+          ctx.strokeStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(va.p2.sx, va.p2.sy);
+          ctx.lineTo(vb.p2.sx, vb.p2.sy);
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < pVerts.length; i++) {
+          const { p2, p4 } = pVerts[i];
+          const wNorm = clamp((p4.w + 1.3) / 2.6, 0, 1);
+          const rad = Math.max(2.1, (2.3 + wNorm * 1.8) * p2.mag * 0.72);
+          ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${(0.6 + wNorm * 0.4).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(p2.sx, p2.sy, rad, 0, TAU);
+          ctx.fill();
+        }
+
+        ctx.restore();
+        requestAnimationFrame(frame);
+      }
+
+      // Immediate boot
+      resizeCanvas();
+      updateSensUI();
+      loadLevel(state.levelIdx, true);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
