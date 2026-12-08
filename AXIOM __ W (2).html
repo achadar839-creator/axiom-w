@@ -1,0 +1,3303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AXIOM // W</title>
+  <style>
+    /* ==========================================================================
+       AXIOM // W — 2030 Architectural Minimalism (Deep 4D Challenge Edition)
+       Matte Obsidian (#0E0F12) & Matte Alabaster Ceramic (#EFECE6), Zero Neon
+       ========================================================================== */
+    :root {
+      --bg-core: #0E0F12;
+      --bg-edge: #07080A;
+      --ink-primary: rgba(214, 218, 226, 0.84);
+      --ink-muted: rgba(214, 218, 226, 0.30);
+      --ink-hairline: rgba(214, 218, 226, 0.14);
+      --accent: #D6C29F;
+      --accent-soft: rgba(214, 194, 159, 0.32);
+      --surface-glass: rgba(18, 20, 25, 0.68);
+      --rec-dot: #C96A5B;
+    }
+
+    body.alabaster {
+      --bg-core: #EFECE6;
+      --bg-edge: #DFDBD2;
+      --ink-primary: rgba(42, 45, 52, 0.86);
+      --ink-muted: rgba(42, 45, 52, 0.32);
+      --ink-hairline: rgba(42, 45, 52, 0.15);
+      --accent: #9E7B46;
+      --accent-soft: rgba(158, 123, 70, 0.28);
+      --surface-glass: rgba(239, 236, 230, 0.74);
+      --rec-dot: #B24C3D;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-core);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+      color: var(--ink-primary);
+      transition: background-color 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    /* ==========================================================================
+       Subtle Opening Watermark (Dissolves Smoothly on First Touch)
+       ========================================================================== */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      animation: introFadeIn 1.4s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .intro-overlay.dissolved {
+      opacity: 0 !important;
+      transform: scale(1.04);
+      animation: none;
+    }
+
+    .intro-title {
+      font-size: clamp(18px, 4vw, 28px);
+      font-weight: 200;
+      letter-spacing: 0.58em;
+      padding-left: 0.58em;
+      color: var(--ink-primary);
+      opacity: 0.72;
+    }
+
+    @keyframes introFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       Responsive Mobile-First Top HUD (360px+ Zero-Overlap Architecture)
+       ========================================================================== */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: clamp(10px, 2.5vw, 16px) clamp(10px, 3vw, 20px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .wordmark {
+      font-size: clamp(9px, 2.4vw, 11px);
+      font-weight: 300;
+      letter-spacing: clamp(0.16em, 0.5vw, 0.28em);
+      color: var(--ink-primary);
+      opacity: 0.62;
+      pointer-events: none;
+      white-space: nowrap;
+      order: 1;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: clamp(3px, 1vw, 6px);
+      pointer-events: auto;
+      order: 2;
+    }
+
+    .level-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(3px, 0.9vw, 6px);
+      pointer-events: auto;
+      order: 3;
+      width: 100%;
+      padding-top: 2px;
+    }
+
+    @media (min-width: 720px) {
+      .hud-top {
+        flex-wrap: nowrap;
+      }
+      .level-dots {
+        order: 2;
+        width: auto;
+        padding-top: 0;
+      }
+      .hud-controls {
+        order: 3;
+      }
+    }
+
+    .level-dots.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .level-dot {
+      width: 11px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .level-dot::after {
+      content: '';
+      width: 4.5px;
+      height: 4.5px;
+      border-radius: 50%;
+      border: 1px solid var(--ink-muted);
+      background: transparent;
+      transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .level-dot.solved::after {
+      background: var(--ink-primary);
+      border-color: var(--ink-primary);
+      opacity: 0.68;
+    }
+
+    .level-dot.active::after {
+      width: 6.5px;
+      height: 6.5px;
+      border-color: var(--accent);
+      background: var(--accent);
+      opacity: 1;
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .hint-btn {
+      height: 26px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-glass);
+      border: 1px solid var(--ink-hairline);
+      border-radius: 999px;
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 9.5px;
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      cursor: pointer;
+      opacity: 0.85;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.3s ease;
+      white-space: nowrap;
+    }
+
+    .hint-btn:hover {
+      opacity: 1;
+      border-color: var(--accent-soft);
+    }
+
+    .hint-btn:active {
+      transform: scale(0.94);
+    }
+
+    .hint-btn.hidden {
+      display: none;
+    }
+
+    .hint-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      opacity: 1;
+    }
+
+    .icon-btn {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      cursor: pointer;
+      color: var(--ink-primary);
+      opacity: 0.60;
+      transition: opacity 0.3s ease, transform 0.25s ease, border-color 0.3s ease, color 0.3s ease;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      opacity: 0.95;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.90);
+    }
+
+    .icon-btn.active {
+      opacity: 1;
+      color: var(--accent);
+      border-color: var(--accent-soft);
+      background: var(--surface-glass);
+    }
+
+    .icon-btn.recording {
+      opacity: 1;
+      color: var(--rec-dot);
+      border-color: rgba(201, 106, 91, 0.45);
+      animation: recPulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes recPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(201, 106, 91, 0.32); }
+      50% { box-shadow: 0 0 0 5px rgba(201, 106, 91, 0); }
+    }
+
+    .polarity-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      background: linear-gradient(135deg, currentColor 50%, transparent 50%);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.alabaster .polarity-dot {
+      transform: rotate(180deg);
+    }
+
+    /* ==========================================================================
+       Ad-Ready Tactical Resonance Scan Modal (Wraps Rewarded Ad Hook)
+       ========================================================================== */
+    .scan-modal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(7, 8, 10, 0.62);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .scan-modal.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scan-card {
+      width: min(310px, 84vw);
+      padding: 24px 22px;
+      border-radius: 16px;
+      background: var(--surface-glass);
+      border: 1px solid var(--ink-hairline);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .scan-glyph {
+      font-size: 18px;
+      color: var(--accent);
+      letter-spacing: 0.2em;
+      animation: glyphPulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes glyphPulse {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+
+    .scan-label {
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      color: var(--ink-primary);
+    }
+
+    .scan-bar-track {
+      width: 100%;
+      height: 2px;
+      background: var(--ink-hairline);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .scan-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.1s linear;
+    }
+
+    /* ==========================================================================
+       Bottom Precision W-Axis Architectural Rail & 4D Rotation Plane Pills
+       ========================================================================== */
+    .hud-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0 20px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 11px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .sub-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .sub-bar.hidden {
+      display: none;
+    }
+
+    .pill-btn {
+      position: relative;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 300;
+      letter-spacing: 0.22em;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pill-btn.hidden {
+      display: none;
+    }
+
+    .pill-btn.active {
+      color: var(--ink-primary);
+      border-color: var(--ink-hairline);
+      background: var(--surface-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Tactical Hint Target Plane Highlight (Only active for 6s after Hint Scan) */
+    .pill-btn.hint-focus {
+      color: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .hint-dir-tag {
+      position: fixed;
+      bottom: 106px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid var(--accent-soft);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 400;
+      letter-spacing: 0.24em;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .hint-dir-tag.visible {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       User-Adjustable Control Sensitivity Bar & Precision Micro-Steppers
+       ========================================================================== */
+    .sens-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid var(--ink-hairline);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: auto;
+      max-width: 92vw;
+    }
+
+    .sens-bar.hidden {
+      display: none;
+    }
+
+    .sens-chip {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-family: inherit;
+      font-size: 9px;
+      font-weight: 300;
+      letter-spacing: 0.12em;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.25s ease;
+    }
+
+    .sens-chip.active {
+      color: var(--accent);
+      border-color: var(--accent-soft);
+      background: rgba(214, 194, 159, 0.08);
+    }
+
+    .sens-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: clamp(78px, 22vw, 120px);
+      height: 2px;
+      background: var(--ink-hairline);
+      border-radius: 999px;
+      outline: none;
+      cursor: ew-resize;
+      touch-action: pan-x;
+    }
+
+    .sens-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 1px solid var(--bg-core);
+      cursor: pointer;
+    }
+
+    .sens-range::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 1px solid var(--bg-core);
+      cursor: pointer;
+    }
+
+    .w-rail-row {
+      width: min(410px, 92vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .nudge-btn {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--surface-glass);
+      border: 1px solid var(--ink-hairline);
+      color: var(--ink-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 300;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: border-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+    }
+
+    .nudge-btn:hover {
+      border-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .nudge-btn:active {
+      transform: scale(0.88);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .w-rail-wrap {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .w-rail-track {
+      position: relative;
+      width: 100%;
+      height: 1px;
+      background: var(--ink-hairline);
+      transition: background-color 0.4s ease;
+    }
+
+    .w-rail-wrap.pulse-hint .w-rail-track::after {
+      content: '';
+      position: absolute;
+      inset: -1px 0;
+      background: linear-gradient(90deg, transparent 0%, var(--accent) 50%, transparent 100%);
+      opacity: 0;
+      animation: railPulse 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .w-rail-wrap.pulse-hint .w-thumb-ring {
+      animation: thumbPulse 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes railPulse {
+      0%, 100% { opacity: 0; transform: scaleX(0.35); }
+      50% { opacity: 0.72; transform: scaleX(1); }
+    }
+
+    @keyframes thumbPulse {
+      0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); border-color: var(--ink-muted); }
+      50% { box-shadow: 0 0 0 8px rgba(214, 194, 159, 0); border-color: var(--accent); }
+    }
+
+    .w-rail-ticks {
+      position: absolute;
+      inset: -6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .w-tick {
+      width: 1px;
+      height: 5px;
+      background: var(--ink-hairline);
+    }
+
+    .w-tick.major {
+      height: 10px;
+      background: var(--ink-muted);
+    }
+
+    .w-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 16px;
+      height: 16px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .w-thumb-core {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ink-primary);
+      transition: background-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .w-thumb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1px solid var(--ink-muted);
+      transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .w-angle-readout {
+      position: absolute;
+      bottom: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      font-weight: 300;
+      letter-spacing: 0.22em;
+      color: var(--ink-muted);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- Subtle Opening Watermark -->
+  <div class="intro-overlay" id="introOverlay">
+    <div class="intro-title">AXIOM // W</div>
+  </div>
+
+  <!-- Responsive Mobile-First Top HUD -->
+  <header class="hud-top">
+    <div class="wordmark">AXIOM // W</div>
+    <div class="level-dots" id="levelDots" aria-label="15 Levels"></div>
+    <div class="hud-controls">
+      <!-- Tactical Hint Button (Invokes window.AXIOM_REQUEST_HINT_AD) -->
+      <button class="hint-btn" id="hintBtn" aria-label="Tactical Hint" title="Tactical Hint">
+        <span>◈</span><span>HINT</span>
+      </button>
+
+      <!-- AXIOM LAB (Sandbox Mode - Hypercube Wireframe) -->
+      <button class="icon-btn" id="sandboxBtn" aria-label="AXIOM LAB" title="AXIOM LAB">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="1"></rect>
+          <rect x="8.5" y="8.5" width="7" height="7" rx="0.5"></rect>
+          <line x1="4" y1="4" x2="8.5" y2="8.5"></line>
+          <line x1="20" y1="4" x2="15.5" y2="8.5"></line>
+          <line x1="4" y1="20" x2="8.5" y2="15.5"></line>
+          <line x1="20" y1="20" x2="15.5" y2="15.5"></line>
+        </svg>
+      </button>
+
+      <!-- 1-Tap Video Capture (.webm) -->
+      <button class="icon-btn" id="recordBtn" aria-label="Capture Video" title="Capture Video">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <circle cx="12" cy="12" r="3.2" fill="currentColor"></circle>
+        </svg>
+      </button>
+
+      <!-- Procedural Harmonic Audio Toggle -->
+      <button class="icon-btn" id="audioBtn" aria-label="Toggle Sound" title="Sound">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path id="audioWave1" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path id="audioWave2" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+
+      <!-- Theme Polarity Toggle (Obsidian / Alabaster) -->
+      <button class="icon-btn" id="themeBtn" aria-label="Toggle Polarity" title="Polarity">
+        <span class="polarity-dot"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Ad-Ready Resonance Scan Overlay -->
+  <div class="scan-modal" id="scanModal" aria-hidden="true">
+    <div class="scan-card">
+      <div class="scan-glyph">◈</div>
+      <div class="scan-label" id="scanLabel">RESONANCE SCAN...</div>
+      <div class="scan-bar-track">
+        <div class="scan-bar-fill" id="scanBarFill"></div>
+      </div>
+    </div>
+    <!-- 4D Plane Selector Pills + User Sensitivity Toggle -->
+    <div class="sub-bar" id="planeSelector">
+      <button class="pill-btn active" data-plane="xw">XW</button>
+      <button class="pill-btn" data-plane="yw">YW</button>
+      <button class="pill-btn" data-plane="zw">ZW</button>
+      <button class="pill-btn" data-plane="xy">XY</button>
+      <button class="pill-btn" id="sensToggleBtn" aria-label="Control Sensitivity" title="Control Sensitivity">SENS 0.50×</button>
+    </div>
+
+    <!-- Compact Fine-Tune Sensitivity Drawer -->
+    <div class="sens-bar hidden" id="sensBar">
+      <button class="sens-chip" data-sens="0.15">0.15×</button>
+      <button class="sens-chip" data-sens="0.35">0.35×</button>
+      <button class="sens-chip active" data-sens="0.50">0.50×</button>
+      <button class="sens-chip" data-sens="1.00">1.00×</button>
+      <button class="sens-chip" data-sens="1.50">1.50×</button>
+      <input class="sens-range" id="sensRange" type="range" min="0.10" max="2.00" step="0.05" value="0.50" aria-label="Fine Sensitivity" />
+    </div>
+
+    <!-- Precision W-Axis Rail (-1.000 to +1.000) + Surgical 0.001 Steppers -->
+    <div class="w-rail-row">
+      <button class="nudge-btn" id="nudgeMinusBtn" aria-label="Decrease 0.001" title="-0.001">−</button>
+      <div class="w-rail-wrap" id="wRail">
+        <div class="w-rail-track">
+          <div class="w-rail-ticks" id="wTicks"></div>
+          <div class="w-thumb" id="wThumb">
+            <div class="w-thumb-ring" id="wThumbRing"></div>
+            <div class="w-thumb-core" id="wThumbCore"></div>
+          </div>
+          <div class="w-angle-readout" id="wReadout">+0.000</div>
+        </div>
+      </div>
+      <button class="nudge-btn" id="nudgePlusBtn" aria-label="Increase 0.001" title="+0.001">+</button>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. TRUE 4D MATHEMATICAL ENGINE (Vec4 & 6-Plane SO(4) Rotations)
+         ======================================================================== */
+      const PI = Math.PI;
+      const TAU = Math.PI * 2;
+      const STORAGE_KEY = 'axiom_w_so4_master_v1';
+      const SENS_STORAGE_KEY = 'axiom_w_sensitivity';
+      function v4(x, y, z, w = 0) {
+        return { x, y, z, w };
+      }
+
+      function wrapAngle(a) {
+        return ((a + PI) % TAU + TAU) % TAU - PI;
+      }
+
+      function angleDiff(a, b) {
+        return Math.abs(wrapAngle(a - b));
+      }
+
+      function signedAngleDiff(from, to) {
+        return wrapAngle(to - from);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpAngle(a, b, t) {
+        return a + wrapAngle(b - a) * t;
+      }
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      /**
+       * Genuine 4D SO(4) rotation across all six orthogonal planes:
+       * 4D hyperplane rotations: XW, YW, ZW
+       * 3D/4D spatial rotations: XY, XZ, YZ
+       */
+      function rotate4D(p, rot) {
+        let x = p.x, y = p.y, z = p.z, w = p.w;
+        let c, s, nx, ny, nz, nw;
+
+        if (rot.xw) {
+          c = Math.cos(rot.xw); s = Math.sin(rot.xw);
+          nx = x * c - w * s; nw = x * s + w * c;
+          x = nx; w = nw;
+        }
+        if (rot.yw) {
+          c = Math.cos(rot.yw); s = Math.sin(rot.yw);
+          ny = y * c - w * s; nw = y * s + w * c;
+          y = ny; w = nw;
+        }
+        if (rot.zw) {
+          c = Math.cos(rot.zw); s = Math.sin(rot.zw);
+          nz = z * c - w * s; nw = z * s + w * c;
+          z = nz; w = nw;
+        }
+        if (rot.xy) {
+          c = Math.cos(rot.xy); s = Math.sin(rot.xy);
+          nx = x * c - y * s; ny = x * s + y * c;
+          x = nx; y = ny;
+        }
+        if (rot.xz) {
+          c = Math.cos(rot.xz); s = Math.sin(rot.xz);
+          nx = x * c - z * s; nz = x * s + z * c;
+          x = nx; z = nz;
+        }
+        if (rot.yz) {
+          c = Math.cos(rot.yz); s = Math.sin(rot.yz);
+          ny = y * c - z * s; nz = y * s + z * c;
+          y = ny; z = nz;
+        }
+
+        return { x, y, z, w };
+      }
+
+      /**
+       * True 4D -> 3D -> 2D perspective projection with optical W-depth scaling
+       */
+      function project4Dto2D(p, cx, cy, fovScale, d4 = 3.45, d3 = 4.6) {
+        const wClamped = clamp(p.w, -d4 + 0.65, d4 - 0.65);
+        const scale4 = d4 / (d4 - wClamped);
+        const x3 = p.x * scale4;
+        const y3 = p.y * scale4;
+        const z3 = p.z * scale4;
+
+        const zClamped = clamp(z3, -d3 + 0.7, d3 - 0.7);
+        const scale3 = d3 / (d3 - zClamped);
+
+        return {
+          sx: cx + x3 * scale3 * fovScale,
+          sy: cy - y3 * scale3 * fovScale,
+          z: z3,
+          w: p.w,
+          scale: scale3 * scale4
+        };
+      }
+
+      /**
+       * Helper to build target rotation state from camera orbit + level target angles
+       */
+      function getTargetRot(rot, lvl) {
+        return {
+          xw: lvl.target.xw !== undefined ? lvl.target.xw : 0,
+          yw: lvl.target.yw !== undefined ? lvl.target.yw : 0,
+          zw: lvl.target.zw !== undefined ? lvl.target.zw : 0,
+          xy: lvl.target.xy !== undefined ? lvl.target.xy : 0,
+          xz: rot.xz,
+          yz: rot.yz
+        };
+      }
+
+      /* ========================================================================
+         2. HAPTICS & PROCEDURAL HARMONIC AUDIO (WEB AUDIO API)
+         ======================================================================== */
+      function triggerHaptic(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (_) {}
+      }
+
+      class HarmonicAudio {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.initialized = false;
+          this.masterGain = null;
+          this.droneGain = null;
+          this.oscillators = [];
+          this.lastTickStep = null;
+        }
+
+        init() {
+          if (this.initialized) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.enabled ? 0.24 : 0.0;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1180;
+            filter.Q.value = 0.7;
+
+            this.masterGain.connect(filter);
+            filter.connect(this.ctx.destination);
+
+            this.droneGain = this.ctx.createGain();
+            this.droneGain.gain.value = 0.0;
+            this.droneGain.connect(this.masterGain);
+
+            const baseFreqs = [130.81, 196.00, 293.66]; // C3, G3, D4
+            baseFreqs.forEach((f, idx) => {
+              const osc = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.value = f;
+              g.gain.value = idx === 0 ? 0.14 : idx === 1 ? 0.09 : 0.05;
+              osc.connect(g);
+              g.connect(this.droneGain);
+              osc.start();
+              this.oscillators.push({ osc, base: f });
+            });
+
+            this.initialized = true;
+          } catch (_) {
+            this.initialized = false;
+          }
+        }
+
+        setEnabled(flag) {
+          this.enabled = flag;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(flag ? 0.24 : 0.0, this.ctx.currentTime, 0.08);
+          }
+        }
+
+        /**
+         * Continuous harmonic pitch convergence: detunes slightly when far from
+         * the 4D solution and resolves smoothly into pure just-intonation fifths
+         * as all active planes simultaneously approach equilibrium.
+         */
+        updateProximity(prox, activeMotion) {
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const tension = Math.pow(1 - prox, 1.45);
+          if (this.oscillators.length >= 3) {
+            this.oscillators[0].osc.frequency.setTargetAtTime(130.81, now, 0.12);
+            this.oscillators[1].osc.frequency.setTargetAtTime(196.00 + tension * 11.5, now, 0.12);
+            this.oscillators[2].osc.frequency.setTargetAtTime(293.66 - tension * 16.0, now, 0.12);
+          }
+          const targetVol = 0.032 + Math.pow(prox, 1.5) * 0.14 + Math.min(activeMotion, 1) * 0.035;
+          this.droneGain.gain.setTargetAtTime(targetVol, now, 0.15);
+        }
+
+        playTick(angle) {
+          const step = Math.round((angle / PI) * 28);
+          if (step === this.lastTickStep) return;
+          this.lastTickStep = step;
+
+          triggerHaptic(5);
+
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(step % 7 === 0 ? 760 : 540, now);
+          gain.gain.setValueAtTime(0.02, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + 0.038);
+        }
+
+        playHintReveal() {
+          triggerHaptic([10, 30, 12]);
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          [440, 659.25].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.04);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.04);
+            gain.gain.linearRampToValueAtTime(0.075, now + i * 0.04 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now + i * 0.04);
+            osc.stop(now + 0.6);
+          });
+        }
+
+        playSolveChord() {
+          triggerHaptic([18, 40, 30]);
+          if (!this.initialized || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const freqs = [130.81, 196.00, 261.63, 329.63, 392.00, 587.33];
+          freqs.forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + i * 0.032);
+            const peak = i < 2 ? 0.16 : 0.095;
+            gain.gain.setValueAtTime(0.0001, now + i * 0.032);
+            gain.gain.linearRampToValueAtTime(peak, now + i * 0.032 + 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(now + i * 0.032);
+            osc.stop(now + 2.5);
+          });
+        }
+      }
+
+      /* ========================================================================
+         3. 4D POLYTOPE & MANIFOLD GEOMETRY BUILDERS
+         ======================================================================== */
+      function buildOctahedron(r = 0.85, wOffset = 0) {
+        const verts = [
+          v4( r, 0, 0, wOffset), v4(-r, 0, 0, wOffset),
+          v4(0,  r, 0, wOffset), v4(0, -r, 0, wOffset),
+          v4(0, 0,  r, wOffset), v4(0, 0, -r, wOffset)
+        ];
+        const edges = [
+          [0,2],[0,3],[0,4],[0,5],
+          [1,2],[1,3],[1,4],[1,5],
+          [2,4],[4,3],[3,5],[5,2]
+        ];
+        const faces = [
+          [0,2,4],[0,4,3],[0,3,5],[0,5,2],
+          [1,2,4],[1,4,3],[1,3,5],[1,5,2]
+        ];
+        return { verts, edges, faces };
+      }
+
+      function buildTesseract(r = 0.72) {
+        const verts = [];
+        for (let i = 0; i < 16; i++) {
+          verts.push(v4(
+            (i & 1) ? r : -r,
+            (i & 2) ? r : -r,
+            (i & 4) ? r : -r,
+            (i & 8) ? r : -r
+          ));
+        }
+        const edges = [];
+        for (let i = 0; i < 16; i++) {
+          for (let b = 0; b < 4; b++) {
+            const j = i ^ (1 << b);
+            if (j > i) edges.push([i, j]);
+          }
+        }
+        const faces = [];
+        for (let b1 = 0; b1 < 4; b1++) {
+          for (let b2 = b1 + 1; b2 < 4; b2++) {
+            const others = [0, 1, 2, 3].filter(b => b !== b1 && b !== b2);
+            for (let m = 0; m < 4; m++) {
+              let base = 0;
+              if (m & 1) base |= (1 << others[0]);
+              if (m & 2) base |= (1 << others[1]);
+              faces.push([base, base | (1 << b1), base | (1 << b1) | (1 << b2), base | (1 << b2)]);
+            }
+          }
+        }
+        return { verts, edges, faces };
+      }
+
+      function build16Cell(r = 1.05) {
+        const verts = [
+          v4( r, 0, 0, 0), v4(-r, 0, 0, 0),
+          v4(0,  r, 0, 0), v4(0, -r, 0, 0),
+          v4(0, 0,  r, 0), v4(0, 0, -r, 0),
+          v4(0, 0, 0,  r), v4(0, 0, 0, -r)
+        ];
+        const edges = [];
+        for (let i = 0; i < 8; i++) {
+          for (let j = i + 1; j < 8; j++) {
+            if (Math.floor(i / 2) !== Math.floor(j / 2)) edges.push([i, j]);
+          }
+        }
+        const faces = [
+          [0,2,4],[0,4,3],[0,3,5],[0,5,2],
+          [1,2,4],[1,4,3],[1,3,5],[1,5,2],
+          [0,2,6],[0,3,6],[1,2,6],[1,3,6],
+          [0,2,7],[0,3,7],[1,2,7],[1,3,7]
+        ];
+        return { verts, edges, faces };
+      }
+
+      function build5Cell(r = 1.05) {
+        const s5 = Math.sqrt(5);
+        const raw = [
+          [ 1,  1,  1, -1 / s5],
+          [ 1, -1, -1, -1 / s5],
+          [-1,  1, -1, -1 / s5],
+          [-1, -1,  1, -1 / s5],
+          [ 0,  0,  0,  4 / s5]
+        ];
+        const norm = Math.hypot(1, 1, 1, -1 / s5);
+        const verts = raw.map(c => v4((c[0] / norm) * r, (c[1] / norm) * r, (c[2] / norm) * r, (c[3] / norm) * r));
+        const edges = [];
+        const faces = [];
+        for (let i = 0; i < 5; i++) {
+          for (let j = i + 1; j < 5; j++) {
+            edges.push([i, j]);
+            for (let k = j + 1; k < 5; k++) {
+              faces.push([i, j, k]);
+            }
+          }
+        }
+        return { verts, edges, faces };
+      }
+
+      function build24Cell(r = 1.08) {
+        const verts = [];
+        const s = r / Math.SQRT2;
+        for (let i = 0; i < 4; i++) {
+          for (let j = i + 1; j < 4; j++) {
+            for (const s1 of [-1, 1]) {
+              for (const s2 of [-1, 1]) {
+                const coords = [0, 0, 0, 0];
+                coords[i] = s1 * s;
+                coords[j] = s2 * s;
+                verts.push(v4(coords[0], coords[1], coords[2], coords[3]));
+              }
+            }
+          }
+        }
+        const edges = [];
+        const targetDistSq = r * r;
+        for (let i = 0; i < verts.length; i++) {
+          for (let j = i + 1; j < verts.length; j++) {
+            const dx = verts[i].x - verts[j].x;
+            const dy = verts[i].y - verts[j].y;
+            const dz = verts[i].z - verts[j].z;
+            const dw = verts[i].w - verts[j].w;
+            if (Math.abs(dx * dx + dy * dy + dz * dz + dw * dw - targetDistSq) < 0.02) {
+              edges.push([i, j]);
+            }
+          }
+        }
+        const faces = [];
+        const adj = Array.from({ length: verts.length }, () => new Set());
+        edges.forEach(([a, b]) => { adj[a].add(b); adj[b].add(a); });
+        for (let i = 0; i < verts.length; i++) {
+          for (let j = i + 1; j < verts.length; j++) {
+            if (!adj[i].has(j)) continue;
+            for (let k = j + 1; k < verts.length; k++) {
+              if (adj[i].has(k) && adj[j].has(k) && faces.length < 48) {
+                faces.push([i, j, k]);
+              }
+            }
+          }
+        }
+        return { verts, edges, faces };
+      }
+
+      function buildOctahedralPrism(r = 0.72, h = 0.72) {
+        const bottom = buildOctahedron(r, -h);
+        const top = buildOctahedron(r, h);
+        const verts = [...bottom.verts, ...top.verts];
+        const edges = [
+          ...bottom.edges,
+          ...top.edges.map(([a, b]) => [a + 6, b + 6]),
+          ...[0, 1, 2, 3, 4, 5].map(i => [i, i + 6])
+        ];
+        const faces = [
+          ...bottom.faces,
+          ...top.faces.map(f => f.map(i => i + 6))
+        ];
+        return { verts, edges, faces };
+      }
+
+      /**
+       * Runcinated 4D Hypercube Frame (24 Vertices: Permutations of (±a, ±a, ±b, 0))
+       */
+      function buildRuncinatedFrame(r = 0.96) {
+        const a = 0.44 * r;
+        const b = 0.94 * r;
+        const verts = [];
+        for (let zeroIdx = 0; zeroIdx < 4; zeroIdx++) {
+          const active = [0, 1, 2, 3].filter(i => i !== zeroIdx);
+          for (let bigPos = 0; bigPos < 3; bigPos++) {
+            for (let signs = 0; signs < 8; signs++) {
+              const c = [0, 0, 0, 0];
+              active.forEach((dim, idx) => {
+                const mag = idx === bigPos ? b : a;
+                c[dim] = (signs & (1 << idx)) ? mag : -mag;
+              });
+              verts.push(v4(c[0], c[1], c[2], c[3]));
+            }
+          }
+        }
+        // Deduplicate vertices
+        const unique = [];
+        verts.forEach(p => {
+          if (!unique.some(q => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z, p.w - q.w) < 0.05)) {
+            unique.push(p);
+          }
+        });
+        const edges = [];
+        for (let i = 0; i < unique.length; i++) {
+          for (let j = i + 1; j < unique.length; j++) {
+            const d = Math.hypot(
+              unique[i].x - unique[j].x,
+              unique[i].y - unique[j].y,
+              unique[i].z - unique[j].z,
+              unique[i].w - unique[j].w
+            );
+            if (d > 0.35 * r && d < 0.72 * r) {
+              edges.push([i, j]);
+            }
+          }
+        }
+        return { verts: unique, edges };
+      }
+
+      function buildAntiprismRings(r = 0.96) {
+        const ringA = [];
+        const ringB = [];
+        for (let i = 0; i < 10; i++) {
+          const tA = (i / 10) * TAU;
+          const tB = ((i + 0.5) / 10) * TAU;
+          ringA.push(v4(Math.cos(tA) * r, Math.sin(tA) * r, 0.24 * Math.cos(2 * tA), 0.24 * Math.sin(2 * tA)));
+          ringB.push(v4(0.24 * Math.cos(2 * tB), 0.24 * Math.sin(2 * tB), Math.cos(tB) * r, Math.sin(tB) * r));
+        }
+        return { ringA, ringB };
+      }
+
+      function buildMobius4DLattice(segments = 64) {
+        const outer = [];
+        const inner = [];
+        for (let i = 0; i < segments; i++) {
+          const t = (i / segments) * TAU;
+          const twist = t * 0.5;
+          const R = 0.84;
+          const wSpan = 0.34;
+          outer.push(v4(
+            (R + wSpan * Math.cos(twist)) * Math.cos(t),
+            (R + wSpan * Math.cos(twist)) * Math.sin(t),
+            wSpan * Math.sin(twist),
+            wSpan * Math.sin(twist * 2) * 1.15
+          ));
+          inner.push(v4(
+            (R - wSpan * Math.cos(twist)) * Math.cos(t),
+            (R - wSpan * Math.cos(twist)) * Math.sin(t),
+            -wSpan * Math.sin(twist),
+            -wSpan * Math.sin(twist * 2) * 1.15
+          ));
+        }
+        return { outer, inner };
+      }
+
+      function buildKnotCurve(segments = 96) {
+        const pts = [];
+        for (let i = 0; i < segments; i++) {
+          const t = (i / segments) * TAU;
+          const r = 0.92;
+          const x = 0.36 * (Math.sin(t) + 2 * Math.sin(2 * t));
+          const y = 0.36 * (Math.cos(t) - 2 * Math.cos(2 * t));
+          const z = 0.44 * (-Math.sin(3 * t));
+          const w = 0.62 * Math.cos(3 * t) + 0.35 * Math.sin(t);
+          pts.push(v4(x * r, y * r, z * r, w * r));
+        }
+        return pts;
+      }
+
+      function buildKleinRibbon(segments = 84) {
+        const pts = [];
+        for (let i = 0; i < segments; i++) {
+          const t = (i / segments) * TAU;
+          const R = 0.78;
+          const r = 0.34;
+          const x = (R + r * Math.cos(t * 0.5)) * Math.cos(t);
+          const y = (R + r * Math.cos(t * 0.5)) * Math.sin(t);
+          const z = r * Math.sin(t * 0.5) * Math.cos(t);
+          const w = r * Math.sin(t * 0.5) * Math.sin(t) * 1.4;
+          pts.push(v4(x, y, z, w));
+        }
+        return pts;
+      }
+
+      function buildCirclePts(segments, radius, planeMode = 'xy', offset = v4(0, 0, 0, 0)) {
+        const pts = [];
+        for (let i = 0; i < segments; i++) {
+          const t = (i / segments) * TAU;
+          const c = Math.cos(t) * radius;
+          const s = Math.sin(t) * radius;
+          if (planeMode === 'xy') pts.push(v4(c + offset.x, s + offset.y, offset.z, offset.w));
+          else if (planeMode === 'xz') pts.push(v4(c + offset.x, offset.y, s + offset.z, offset.w));
+          else if (planeMode === 'yz') pts.push(v4(offset.x, c + offset.y, s + offset.z, offset.w));
+          else if (planeMode === 'zw') pts.push(v4(offset.x, offset.y, c + offset.z, s + offset.w));
+          else if (planeMode === 'xw') pts.push(v4(c + offset.x, offset.y, offset.z, s + offset.w));
+          else if (planeMode === 'yw') pts.push(v4(offset.x, c + offset.y, offset.z, s + offset.w));
+        }
+        return pts;
+      }
+
+      const SANDBOX_SHAPES = {
+        '8cell': buildTesseract(0.76),
+        '16cell': build16Cell(1.12),
+        '24cell': build24Cell(1.12)
+      };
+
+      /* ========================================================================
+         4. HELPER FOR RENDERING DASHED TARGET SILHOUETTES
+         ======================================================================== */
+      function pushWireframeTarget(drawList, verts, edges, targetRot, cx, cy, scale, prox, sampleStep = 1) {
+        const tVerts = verts.map(v => {
+          const p4 = rotate4D(v, targetRot);
+          return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+        });
+
+        for (let i = 0; i < edges.length; i += sampleStep) {
+          const [a, b] = edges[i];
+          const va = tVerts[a], vb = tVerts[b];
+          drawList.push({
+            type: 'edge',
+            z: (va.p2.z + vb.p2.z) / 2 - 0.03,
+            w: 0,
+            a: va.p2,
+            b: vb.p2,
+            weight: 0.95,
+            dashed: true,
+            accent: true,
+            alpha: 0.24 + prox * 0.42
+          });
+        }
+        return tVerts;
+      }
+
+      function pushLoopTarget(drawList, loopPts, targetRot, cx, cy, scale, prox) {
+        const N = loopPts.length;
+        const projPts = loopPts.map(pt => {
+          const p4 = rotate4D(pt, targetRot);
+          return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+        });
+        for (let i = 0; i < N; i++) {
+          const a = projPts[i], b = projPts[(i + 1) % N];
+          drawList.push({
+            type: 'edge',
+            z: (a.p2.z + b.p2.z) / 2 - 0.03,
+            w: 0,
+            a: a.p2,
+            b: b.p2,
+            weight: 0.9,
+            dashed: true,
+            accent: true,
+            alpha: 0.22 + prox * 0.40
+          });
+        }
+        return projPts;
+      }
+
+      /* ========================================================================
+         5. ALL 15 HANDCRAFTED LEVELS (ASYMMETRICAL OFF-CENTER 4D SOLUTIONS)
+         ======================================================================== */
+      const LEVELS = [
+        /* ----------------------------------------------------------------------
+           TIER 1: LEVELS 1–2 (1-Plane XW — Fair Entry, Genuine 4D Folding)
+           ---------------------------------------------------------------------- */
+        {
+          id: 1,
+          planes: ['xw'],
+          initRot: { xy: 0, xz: 0.40, yz: 0.28, xw: 0.34 * PI, yw: 0, zw: 0 },
+          target: { xw: -0.580 * PI },
+          tess: buildTesseract(0.68),
+          loopPath: [0, 1, 3, 7, 15, 14, 12, 8],
+          proximity(rot) {
+            return clamp(1 - angleDiff(rot.xw, this.target.xw) / (PI * 0.95), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            // Dashed target wireframe silhouette
+            pushWireframeTarget(drawList, this.tess.verts, this.tess.edges, tRot, cx, cy, scale, prox);
+
+            const verts = this.tess.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            this.tess.faces.forEach(f => {
+              const pts = f.map(idx => verts[idx]);
+              drawList.push({
+                type: 'face',
+                z: (pts[0].p2.z + pts[1].p2.z + pts[2].p2.z + pts[3].p2.z) / 4,
+                w: (pts[0].p4.w + pts[1].p4.w + pts[2].p4.w + pts[3].p4.w) / 4,
+                pts: pts.map(p => p.p2), alpha: 0.045
+              });
+            });
+
+            this.tess.edges.forEach(([a, b]) => {
+              const va = verts[a], vb = verts[b];
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2, weight: 1.15, alpha: 0.72
+              });
+            });
+
+            for (let i = 0; i < this.loopPath.length; i++) {
+              const va = verts[this.loopPath[i]];
+              const vb = verts[this.loopPath[(i + 1) % this.loopPath.length]];
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2 + 0.02, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2, weight: 1.75, accent: true, alpha: 0.55 + prox * 0.45
+              });
+              drawList.push({
+                type: 'node', z: va.p2.z + 0.04, w: va.p4.w, p: va.p2,
+                radius: 4.2 * va.p2.scale, accent: true, glow: prox
+              });
+            }
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 2,
+          planes: ['xw'],
+          initRot: { xy: 0, xz: 0.36, yz: 0.44, xw: -0.28 * PI, yw: 0, zw: 0 },
+          target: { xw: 0.715 * PI },
+          ribbonPts: buildKleinRibbon(84),
+          proximity(rot) {
+            return clamp(1 - angleDiff(rot.xw, this.target.xw) / (PI * 0.95), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const N = this.ribbonPts.length;
+            const tRot = getTargetRot(rot, this);
+
+            const tPts = pushLoopTarget(drawList, this.ribbonPts, tRot, cx, cy, scale, prox);
+            drawList.push({
+              type: 'ring', z: tPts[0].p2.z, w: 0, p: tPts[0].p2,
+              radius: 13 * tPts[0].p2.scale, accent: true, alpha: 0.55 + prox * 0.45
+            });
+
+            const projPts = this.ribbonPts.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            for (let i = 0; i < N; i++) {
+              const a = projPts[i], b = projPts[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (a.p2.z + b.p2.z) / 2, w: (a.p4.w + b.p4.w) / 2,
+                a: a.p2, b: b.p2, weight: 1.45, alpha: 0.80
+              });
+              if (i % 7 === 0) {
+                const opp = projPts[(i + N / 2) % N];
+                drawList.push({
+                  type: 'edge', z: (a.p2.z + opp.p2.z) / 2, w: (a.p4.w + opp.p4.w) / 2,
+                  a: a.p2, b: opp.p2, weight: 0.7, alpha: 0.26
+                });
+              }
+            }
+
+            drawList.push({
+              type: 'node', z: projPts[0].p2.z + 0.04, w: projPts[0].p4.w, p: projPts[0].p2,
+              radius: 6.8 * projPts[0].p2.scale, accent: true, glow: prox
+            });
+
+            return drawList;
+          }
+        },
+
+        /* ----------------------------------------------------------------------
+           TIER 2: LEVELS 3–6 (2-Plane XW, YW — Coupled 4D Perspective Puzzles)
+           ---------------------------------------------------------------------- */
+        {
+          id: 3,
+          planes: ['xw', 'yw'],
+          initRot: { xy: 0, xz: 0.28, yz: 0.42, xw: 0.22 * PI, yw: -0.30 * PI, zw: 0 },
+          target: { xw: -0.640 * PI, yw: 0.485 * PI },
+          knotPts: buildKnotCurve(96),
+          proximity(rot) {
+            const dist = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw)
+            );
+            return clamp(1 - dist / (PI * 1.15), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const N = this.knotPts.length;
+            const tRot = getTargetRot(rot, this);
+
+            const tPts = pushLoopTarget(drawList, this.knotPts, tRot, cx, cy, scale, prox);
+            [0, 32, 64].forEach(idx => {
+              drawList.push({
+                type: 'ring', z: tPts[idx].p2.z - 0.01, w: 0, p: tPts[idx].p2,
+                radius: 9 * tPts[idx].p2.scale, accent: true, alpha: 0.35 + prox * 0.55
+              });
+            });
+
+            const projected = this.knotPts.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            for (let i = 0; i < N; i++) {
+              const curr = projected[i];
+              const next = projected[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (curr.p2.z + next.p2.z) / 2, w: (curr.p4.w + next.p4.w) / 2,
+                a: curr.p2, b: next.p2, weight: 1.65, accent: prox > 0.92, alpha: 0.86
+              });
+            }
+
+            [0, 32, 64].forEach(idx => {
+              const pt = projected[idx];
+              drawList.push({
+                type: 'node', z: pt.p2.z + 0.04, w: pt.p4.w, p: pt.p2,
+                radius: 5.2 * pt.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 4,
+          planes: ['xw', 'yw'],
+          initRot: { xy: 0, xz: 0.34, yz: 0.38, xw: -0.25 * PI, yw: 0.24 * PI, zw: 0 },
+          target: { xw: 0.545 * PI, yw: -0.680 * PI },
+          ringAlpha: buildCirclePts(72, 0.96, 'xy', v4(0, 0, 0, 0)),
+          ringBeta: buildCirclePts(72, 0.64, 'zw', v4(0, 0, 0, 0)),
+          proximity(rot) {
+            const dist = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw)
+            );
+            return clamp(1 - dist / (PI * 1.15), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const N = this.ringAlpha.length;
+            const tRot = getTargetRot(rot, this);
+
+            pushLoopTarget(drawList, this.ringAlpha, tRot, cx, cy, scale, prox);
+            pushLoopTarget(drawList, this.ringBeta, tRot, cx, cy, scale, prox);
+
+            const projA = this.ringAlpha.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+            const projB = this.ringBeta.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            for (let i = 0; i < N; i++) {
+              const a = projA[i], b = projA[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (a.p2.z + b.p2.z) / 2, w: (a.p4.w + b.p4.w) / 2,
+                a: a.p2, b: b.p2, weight: 1.35, alpha: 0.78
+              });
+              const c = projB[i], d = projB[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (c.p2.z + d.p2.z) / 2 + 0.02, w: (c.p4.w + d.p4.w) / 2,
+                a: c.p2, b: d.p2, weight: 1.65, accent: true, alpha: 0.72 + prox * 0.28
+              });
+            }
+
+            [0, 18, 36, 54].forEach(idx => {
+              const pa = projA[idx], pb = projB[idx];
+              drawList.push({
+                type: 'edge', z: (pa.p2.z + pb.p2.z) / 2, w: (pa.p4.w + pb.p4.w) / 2,
+                a: pa.p2, b: pb.p2, weight: 0.85, alpha: 0.28 + prox * 0.42
+              });
+              drawList.push({
+                type: 'node', z: pb.p2.z + 0.04, w: pb.p4.w, p: pb.p2,
+                radius: 4.5 * pb.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 5,
+          planes: ['xw', 'yw'],
+          initRot: { xy: 0, xz: 0.42, yz: 0.30, xw: 0.30 * PI, yw: 0.25 * PI, zw: 0 },
+          target: { xw: -0.765 * PI, yw: -0.435 * PI },
+          torusOuter: buildCirclePts(72, 0.96, 'yz', v4(0, 0, 0, 0)),
+          torusInner: buildCirclePts(72, 0.58, 'xw', v4(0, 0, 0, 0)),
+          proximity(rot) {
+            const dist = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw)
+            );
+            return clamp(1 - dist / (PI * 1.15), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const N = this.torusOuter.length;
+            const tRot = getTargetRot(rot, this);
+
+            pushLoopTarget(drawList, this.torusOuter, tRot, cx, cy, scale, prox);
+            pushLoopTarget(drawList, this.torusInner, tRot, cx, cy, scale, prox);
+
+            const projOut = this.torusOuter.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+            const projIn = this.torusInner.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            for (let i = 0; i < N; i++) {
+              const a = projOut[i], b = projOut[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (a.p2.z + b.p2.z) / 2, w: (a.p4.w + b.p4.w) / 2,
+                a: a.p2, b: b.p2, weight: 1.3, alpha: 0.76
+              });
+              const c = projIn[i], d = projIn[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (c.p2.z + d.p2.z) / 2 + 0.02, w: (c.p4.w + d.p4.w) / 2,
+                a: c.p2, b: d.p2, weight: 1.65, accent: true, alpha: 0.72 + prox * 0.28
+              });
+              if (i % 6 === 0) {
+                drawList.push({
+                  type: 'edge', z: (a.p2.z + c.p2.z) / 2, w: (a.p4.w + c.p4.w) / 2,
+                  a: a.p2, b: c.p2, weight: 0.75, alpha: 0.24 + prox * 0.36
+                });
+              }
+            }
+
+            [0, 24, 48].forEach(idx => {
+              const p = projIn[idx];
+              drawList.push({
+                type: 'node', z: p.p2.z + 0.04, w: p.p4.w, p: p.p2,
+                radius: 4.8 * p.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 6,
+          planes: ['xw', 'yw'],
+          initRot: { xy: 0, xz: 0.44, yz: 0.34, xw: -0.20 * PI, yw: -0.18 * PI, zw: 0 },
+          target: { xw: 0.625 * PI, yw: 0.755 * PI },
+          simplex: build5Cell(1.08),
+          proximity(rot) {
+            const dist = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw)
+            );
+            return clamp(1 - dist / (PI * 1.15), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            const tVerts = pushWireframeTarget(drawList, this.simplex.verts, this.simplex.edges, tRot, cx, cy, scale, prox);
+            tVerts.forEach(v => {
+              drawList.push({
+                type: 'ring', z: v.p2.z - 0.02, w: 0, p: v.p2,
+                radius: 8.5 * v.p2.scale, accent: true, alpha: 0.34 + prox * 0.55
+              });
+            });
+
+            const actVerts = this.simplex.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            this.simplex.faces.forEach(f => {
+              const pts = f.map(idx => actVerts[idx]);
+              drawList.push({
+                type: 'face',
+                z: (pts[0].p2.z + pts[1].p2.z + pts[2].p2.z) / 3,
+                w: (pts[0].p4.w + pts[1].p4.w + pts[2].p4.w) / 3,
+                pts: pts.map(p => p.p2), alpha: 0.08
+              });
+            });
+
+            this.simplex.edges.forEach(([a, b]) => {
+              const va = actVerts[a], vb = actVerts[b];
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2, weight: 1.4, accent: prox > 0.90, alpha: 0.84
+              });
+            });
+
+            actVerts.forEach(v => {
+              drawList.push({
+                type: 'node', z: v.p2.z + 0.04, w: v.p4.w, p: v.p2,
+                radius: 5.4 * v.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        /* ----------------------------------------------------------------------
+           TIER 3: LEVELS 7–11 (3-Plane XW, YW, ZW — Deep SO(4) Spatial Reasoning)
+           ---------------------------------------------------------------------- */
+        {
+          id: 7,
+          planes: ['xw', 'yw', 'zw'],
+          initRot: { xy: 0, xz: 0.38, yz: 0.30, xw: 0.24 * PI, yw: -0.22 * PI, zw: 0.20 * PI },
+          target: { xw: -0.520 * PI, yw: 0.615 * PI, zw: -0.735 * PI },
+          cell16: build16Cell(1.08),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw)
+            );
+            return clamp(1 - d / (PI * 1.35), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            const tVerts = pushWireframeTarget(drawList, this.cell16.verts, this.cell16.edges, tRot, cx, cy, scale, prox);
+            tVerts.forEach(v => {
+              drawList.push({
+                type: 'ring', z: v.p2.z - 0.02, w: 0, p: v.p2,
+                radius: 7.5 * v.p2.scale, accent: true, alpha: 0.30 + prox * 0.55
+              });
+            });
+
+            const cVerts = this.cell16.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            this.cell16.faces.forEach(f => {
+              const pts = f.map(idx => cVerts[idx]);
+              drawList.push({
+                type: 'face',
+                z: (pts[0].p2.z + pts[1].p2.z + pts[2].p2.z) / 3,
+                w: (pts[0].p4.w + pts[1].p4.w + pts[2].p4.w) / 3,
+                pts: pts.map(p => p.p2), alpha: 0.068
+              });
+            });
+
+            this.cell16.edges.forEach(([a, b]) => {
+              const va = cVerts[a], vb = cVerts[b];
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2, weight: 1.15, alpha: 0.72
+              });
+            });
+
+            cVerts.forEach(v => {
+              drawList.push({
+                type: 'node', z: v.p2.z + 0.05, w: v.p4.w, p: v.p2,
+                radius: 4.8 * v.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 8,
+          planes: ['xw', 'yw', 'zw'],
+          initRot: { xy: 0, xz: 0.34, yz: 0.34, xw: -0.18 * PI, yw: 0.20 * PI, zw: -0.24 * PI },
+          target: { xw: 0.680 * PI, yw: -0.540 * PI, zw: 0.455 * PI },
+          ringXY: buildCirclePts(64, 0.90, 'xy', v4(0, 0, 0, 0)),
+          ringXZ: buildCirclePts(64, 0.90, 'xz', v4(0, 0, 0, 0)),
+          ringYZ: buildCirclePts(64, 0.90, 'yz', v4(0, 0, 0, 0)),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw)
+            );
+            return clamp(1 - d / (PI * 1.35), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            const rings = [
+              { pts: this.ringXY, r: { ...rot, yw: 0, zw: 0 }, tr: { ...tRot, yw: 0, zw: 0 }, accent: true },
+              { pts: this.ringXZ, r: { ...rot, xw: 0, zw: 0 }, tr: { ...tRot, xw: 0, zw: 0 }, accent: false },
+              { pts: this.ringYZ, r: { ...rot, xw: 0, yw: 0 }, tr: { ...tRot, xw: 0, yw: 0 }, accent: false }
+            ];
+
+            rings.forEach((ring, rIdx) => {
+              pushLoopTarget(drawList, ring.pts, ring.tr, cx, cy, scale, prox);
+              const N = ring.pts.length;
+              const projected = ring.pts.map(pt => {
+                const p4 = rotate4D(pt, ring.r);
+                return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+              });
+              for (let i = 0; i < N; i++) {
+                const a = projected[i], b = projected[(i + 1) % N];
+                drawList.push({
+                  type: 'edge',
+                  z: (a.p2.z + b.p2.z) / 2 + rIdx * 0.01,
+                  w: (a.p4.w + b.p4.w) / 2,
+                  a: a.p2, b: b.p2,
+                  weight: ring.accent ? 1.65 : 1.3,
+                  accent: ring.accent || prox > 0.90,
+                  alpha: 0.80
+                });
+              }
+              const pole = projected[0];
+              drawList.push({
+                type: 'node', z: pole.p2.z + 0.04, w: pole.p4.w, p: pole.p2,
+                radius: 4.8 * pole.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 9,
+          planes: ['xw', 'yw', 'zw'],
+          initRot: { xy: 0, xz: 0.42, yz: 0.36, xw: 0.20 * PI, yw: 0.18 * PI, zw: -0.22 * PI },
+          target: { xw: -0.745 * PI, yw: -0.610 * PI, zw: 0.560 * PI },
+          cylA: buildCirclePts(72, 0.94, 'xy', v4(0, 0, 0, 0)),
+          cylB: buildCirclePts(72, 0.72, 'zw', v4(0, 0, 0, 0)),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw)
+            );
+            return clamp(1 - d / (PI * 1.35), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const N = this.cylA.length;
+            const tRot = getTargetRot(rot, this);
+
+            pushLoopTarget(drawList, this.cylA, tRot, cx, cy, scale, prox);
+            pushLoopTarget(drawList, this.cylB, tRot, cx, cy, scale, prox);
+
+            const pA = this.cylA.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+            const pB = this.cylB.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            for (let i = 0; i < N; i++) {
+              const a1 = pA[i], a2 = pA[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (a1.p2.z + a2.p2.z) / 2, w: (a1.p4.w + a2.p4.w) / 2,
+                a: a1.p2, b: a2.p2, weight: 1.35, alpha: 0.76
+              });
+
+              const b1 = pB[i], b2 = pB[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (b1.p2.z + b2.p2.z) / 2 + 0.02, w: (b1.p4.w + b2.p4.w) / 2,
+                a: b1.p2, b: b2.p2, weight: 1.7, accent: true, alpha: 0.72 + prox * 0.28
+              });
+
+              if (i % 9 === 0) {
+                drawList.push({
+                  type: 'edge', z: (a1.p2.z + b1.p2.z) / 2, w: (a1.p4.w + b1.p4.w) / 2,
+                  a: a1.p2, b: b1.p2, weight: 0.75, alpha: 0.26 + prox * 0.38
+                });
+              }
+            }
+
+            [0, 18, 36, 54].forEach(idx => {
+              const pt = pB[idx];
+              drawList.push({
+                type: 'node', z: pt.p2.z + 0.05, w: pt.p4.w, p: pt.p2,
+                radius: 4.6 * pt.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 10,
+          planes: ['xw', 'yw', 'zw'],
+          initRot: { xy: 0, xz: 0.46, yz: 0.28, xw: -0.22 * PI, yw: -0.20 * PI, zw: 0.24 * PI },
+          target: { xw: 0.595 * PI, yw: 0.670 * PI, zw: -0.585 * PI },
+          prism: buildOctahedralPrism(0.74, 0.72),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw)
+            );
+            return clamp(1 - d / (PI * 1.35), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            pushWireframeTarget(drawList, this.prism.verts, this.prism.edges, tRot, cx, cy, scale, prox);
+
+            const verts = this.prism.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            this.prism.faces.forEach(f => {
+              const pts = f.map(idx => verts[idx]);
+              drawList.push({
+                type: 'face',
+                z: (pts[0].p2.z + pts[1].p2.z + pts[2].p2.z) / 3,
+                w: (pts[0].p4.w + pts[1].p4.w + pts[2].p4.w) / 3,
+                pts: pts.map(p => p.p2), alpha: 0.07
+              });
+            });
+
+            this.prism.edges.forEach(([a, b]) => {
+              const va = verts[a], vb = verts[b];
+              const isStrut = (a < 6 && b >= 6);
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2,
+                weight: isStrut ? 1.35 : 1.05,
+                accent: isStrut && prox > 0.85,
+                alpha: isStrut ? (0.48 + prox * 0.45) : 0.72
+              });
+            });
+
+            verts.forEach((v, idx) => {
+              drawList.push({
+                type: 'node', z: v.p2.z + 0.04, w: v.p4.w, p: v.p2,
+                radius: 4.4 * v.p2.scale,
+                accent: idx < 6 || prox > 0.88,
+                glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 11,
+          planes: ['xw', 'yw', 'zw'],
+          initRot: { xy: 0, xz: 0.38, yz: 0.32, xw: 0.18 * PI, yw: -0.26 * PI, zw: 0.22 * PI },
+          target: { xw: -0.665 * PI, yw: 0.730 * PI, zw: -0.490 * PI },
+          runcinated: buildRuncinatedFrame(0.95),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw)
+            );
+            return clamp(1 - d / (PI * 1.35), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            const tVerts = pushWireframeTarget(drawList, this.runcinated.verts, this.runcinated.edges, tRot, cx, cy, scale, prox, 2);
+            [0, 6, 12, 18].forEach(idx => {
+              if (tVerts[idx]) {
+                drawList.push({
+                  type: 'ring', z: tVerts[idx].p2.z - 0.01, w: 0, p: tVerts[idx].p2,
+                  radius: 8 * tVerts[idx].p2.scale, accent: true, alpha: 0.35 + prox * 0.55
+                });
+              }
+            });
+
+            const verts = this.runcinated.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            this.runcinated.edges.forEach(([a, b]) => {
+              const va = verts[a], vb = verts[b];
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2, weight: 1.05, alpha: 0.68
+              });
+            });
+
+            verts.forEach((v, idx) => {
+              const keyNode = idx % 6 === 0;
+              drawList.push({
+                type: 'node', z: v.p2.z + 0.04, w: v.p4.w, p: v.p2,
+                radius: (keyNode ? 5.0 : 2.8) * v.p2.scale,
+                accent: keyNode || prox > 0.88,
+                glow: keyNode ? prox : prox * 0.3
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        /* ----------------------------------------------------------------------
+           TIER 4: LEVELS 12–15 (4-Plane XW, YW, ZW, XY + Cross-Plane Coupling)
+           ---------------------------------------------------------------------- */
+        {
+          id: 12,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.16 },
+          initRot: { xy: -0.18 * PI, xz: 0.36, yz: 0.44, xw: 0.22 * PI, yw: -0.20 * PI, zw: 0.18 * PI },
+          target: { xw: -0.560 * PI, yw: 0.640 * PI, zw: -0.690 * PI, xy: 0.475 * PI },
+          antiprism: buildAntiprismRings(0.96),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw),
+              angleDiff(rot.xy, this.target.xy)
+            );
+            return clamp(1 - d / (PI * 1.55), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            pushLoopTarget(drawList, this.antiprism.ringA, tRot, cx, cy, scale, prox);
+            pushLoopTarget(drawList, this.antiprism.ringB, tRot, cx, cy, scale, prox);
+
+            const pA = this.antiprism.ringA.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+            const pB = this.antiprism.ringB.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            for (let i = 0; i < 10; i++) {
+              const a1 = pA[i], a2 = pA[(i + 1) % 10];
+              const b1 = pB[i], b2 = pB[(i + 1) % 10];
+
+              drawList.push({
+                type: 'edge', z: (a1.p2.z + a2.p2.z) / 2, w: (a1.p4.w + a2.p4.w) / 2,
+                a: a1.p2, b: a2.p2, weight: 1.4, alpha: 0.80
+              });
+              drawList.push({
+                type: 'edge', z: (b1.p2.z + b2.p2.z) / 2 + 0.01, w: (b1.p4.w + b2.p4.w) / 2,
+                a: b1.p2, b: b2.p2, weight: 1.55, accent: true, alpha: 0.76 + prox * 0.24
+              });
+              drawList.push({
+                type: 'edge', z: (a1.p2.z + b1.p2.z) / 2, w: (a1.p4.w + b1.p4.w) / 2,
+                a: a1.p2, b: b1.p2, weight: 0.85, alpha: 0.36 + prox * 0.35
+              });
+              drawList.push({
+                type: 'edge', z: (a2.p2.z + b1.p2.z) / 2, w: (a2.p4.w + b1.p4.w) / 2,
+                a: a2.p2, b: b1.p2, weight: 0.85, alpha: 0.36 + prox * 0.35
+              });
+
+              drawList.push({
+                type: 'node', z: b1.p2.z + 0.05, w: b1.p4.w, p: b1.p2,
+                radius: 4.3 * b1.p2.scale, accent: true, glow: prox
+              });
+            }
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 13,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.18 },
+          initRot: { xy: 0.20 * PI, xz: 0.40, yz: 0.34, xw: -0.16 * PI, yw: 0.22 * PI, zw: -0.20 * PI },
+          target: { xw: 0.710 * PI, yw: -0.625 * PI, zw: 0.540 * PI, xy: -0.585 * PI },
+          mobius: buildMobius4DLattice(64),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw),
+              angleDiff(rot.xy, this.target.xy)
+            );
+            return clamp(1 - d / (PI * 1.55), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const N = this.mobius.outer.length;
+            const tRot = getTargetRot(rot, this);
+
+            pushLoopTarget(drawList, this.mobius.outer, tRot, cx, cy, scale, prox);
+            pushLoopTarget(drawList, this.mobius.inner, tRot, cx, cy, scale, prox);
+
+            const pOut = this.mobius.outer.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+            const pIn = this.mobius.inner.map(pt => {
+              const p4 = rotate4D(pt, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            for (let i = 0; i < N; i++) {
+              const o1 = pOut[i], o2 = pOut[(i + 1) % N];
+              const i1 = pIn[i], i2 = pIn[(i + 1) % N];
+              drawList.push({
+                type: 'edge', z: (o1.p2.z + o2.p2.z) / 2, w: (o1.p4.w + o2.p4.w) / 2,
+                a: o1.p2, b: o2.p2, weight: 1.4, alpha: 0.78
+              });
+              drawList.push({
+                type: 'edge', z: (i1.p2.z + i2.p2.z) / 2 + 0.01, w: (i1.p4.w + i2.p4.w) / 2,
+                a: i1.p2, b: i2.p2, weight: 1.4, accent: true, alpha: 0.74
+              });
+              if (i % 4 === 0) {
+                drawList.push({
+                  type: 'edge', z: (o1.p2.z + i1.p2.z) / 2, w: (o1.p4.w + i1.p4.w) / 2,
+                  a: o1.p2, b: i1.p2, weight: 0.85, alpha: 0.34 + prox * 0.38
+                });
+              }
+            }
+
+            [0, 16, 32, 48].forEach(idx => {
+              const pt = pOut[idx];
+              drawList.push({
+                type: 'node', z: pt.p2.z + 0.05, w: pt.p4.w, p: pt.p2,
+                radius: 4.6 * pt.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 14,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.20 },
+          initRot: { xy: -0.22 * PI, xz: 0.38, yz: 0.30, xw: 0.20 * PI, yw: 0.18 * PI, zw: -0.18 * PI },
+          target: { xw: -0.695 * PI, yw: -0.740 * PI, zw: 0.630 * PI, xy: 0.515 * PI },
+          tess: buildTesseract(0.76),
+          cell16: build16Cell(0.96),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw),
+              angleDiff(rot.xy, this.target.xy)
+            );
+            return clamp(1 - d / (PI * 1.55), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            pushWireframeTarget(drawList, this.tess.verts, this.tess.edges, tRot, cx, cy, scale, prox, 2);
+            pushWireframeTarget(drawList, this.cell16.verts, this.cell16.edges, tRot, cx, cy, scale, prox, 2);
+
+            const tVerts = this.tess.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+            const cVerts = this.cell16.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            this.tess.edges.forEach(([a, b]) => {
+              const va = tVerts[a], vb = tVerts[b];
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2, weight: 0.95, alpha: 0.56
+              });
+            });
+
+            this.cell16.edges.forEach(([a, b]) => {
+              const va = cVerts[a], vb = cVerts[b];
+              drawList.push({
+                type: 'edge', z: (va.p2.z + vb.p2.z) / 2 + 0.02, w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2, b: vb.p2, weight: 1.35, accent: true, alpha: 0.65 + prox * 0.35
+              });
+            });
+
+            cVerts.forEach(v => {
+              drawList.push({
+                type: 'node', z: v.p2.z + 0.05, w: v.p4.w, p: v.p2,
+                radius: 4.5 * v.p2.scale, accent: true, glow: prox
+              });
+            });
+
+            return drawList;
+          }
+        },
+
+        {
+          id: 15,
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.22 },
+          initRot: { xy: 0.18 * PI, xz: 0.44, yz: 0.32, xw: -0.18 * PI, yw: 0.20 * PI, zw: 0.22 * PI },
+          target: { xw: 0.775 * PI, yw: -0.685 * PI, zw: -0.610 * PI, xy: -0.440 * PI },
+          poly24: build24Cell(1.08),
+          proximity(rot) {
+            const d = Math.hypot(
+              angleDiff(rot.xw, this.target.xw),
+              angleDiff(rot.yw, this.target.yw),
+              angleDiff(rot.zw, this.target.zw),
+              angleDiff(rot.xy, this.target.xy)
+            );
+            return clamp(1 - d / (PI * 1.55), 0, 1);
+          },
+          render(ctx, rot, proj, theme, prox) {
+            const { cx, cy, scale } = proj;
+            const drawList = [];
+            const tRot = getTargetRot(rot, this);
+
+            // Target silhouette of the self-dual 24-cell
+            const tVerts = pushWireframeTarget(drawList, this.poly24.verts, this.poly24.edges, tRot, cx, cy, scale, prox, 3);
+            [0, 4, 8, 12, 16, 20].forEach(idx => {
+              drawList.push({
+                type: 'ring', z: tVerts[idx].p2.z - 0.02, w: 0, p: tVerts[idx].p2,
+                radius: 7.5 * tVerts[idx].p2.scale, accent: true, alpha: 0.34 + prox * 0.56
+              });
+            });
+
+            const verts = this.poly24.verts.map(v => {
+              const p4 = rotate4D(v, rot);
+              return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+            });
+
+            this.poly24.faces.forEach(f => {
+              const pts = f.map(idx => verts[idx]);
+              drawList.push({
+                type: 'face',
+                z: (pts[0].p2.z + pts[1].p2.z + pts[2].p2.z) / 3,
+                w: (pts[0].p4.w + pts[1].p4.w + pts[2].p4.w) / 3,
+                pts: pts.map(p => p.p2), alpha: 0.036 + prox * 0.018
+              });
+            });
+
+            this.poly24.edges.forEach(([a, b]) => {
+              const va = verts[a], vb = verts[b];
+              const isEquatorial = Math.abs(va.p4.w) < 0.24 && Math.abs(vb.p4.w) < 0.24;
+              drawList.push({
+                type: 'edge',
+                z: (va.p2.z + vb.p2.z) / 2,
+                w: (va.p4.w + vb.p4.w) / 2,
+                a: va.p2,
+                b: vb.p2,
+                weight: isEquatorial && prox > 0.78 ? 1.45 : 0.85,
+                accent: isEquatorial && prox > 0.84,
+                alpha: 0.45 + prox * 0.40
+              });
+            });
+
+            verts.forEach((v, idx) => {
+              const isFocal = idx % 4 === 0;
+              drawList.push({
+                type: 'node',
+                z: v.p2.z + 0.04,
+                w: v.p4.w,
+                p: v.p2,
+                radius: (isFocal ? 4.4 : 2.7) * v.p2.scale,
+                accent: isFocal || prox > 0.90,
+                glow: isFocal ? prox : prox * 0.3
+              });
+            });
+
+            return drawList;
+          }
+        }
+      ];
+
+      function renderSandbox(rot, proj, shapeKey) {
+        const { cx, cy, scale } = proj;
+        const shape = SANDBOX_SHAPES[shapeKey];
+        const drawList = [];
+
+        const verts = shape.verts.map(v => {
+          const p4 = rotate4D(v, rot);
+          return { p4, p2: project4Dto2D(p4, cx, cy, scale) };
+        });
+
+        shape.faces.forEach(f => {
+          const pts = f.map(idx => verts[idx]);
+          let avgZ = 0, avgW = 0;
+          pts.forEach(p => { avgZ += p.p2.z; avgW += p.p4.w; });
+          drawList.push({
+            type: 'face', z: avgZ / pts.length, w: avgW / pts.length,
+            pts: pts.map(p => p.p2), alpha: shapeKey === '24cell' ? 0.032 : 0.06
+          });
+        });
+
+        shape.edges.forEach(([a, b]) => {
+          const va = verts[a], vb = verts[b];
+          drawList.push({
+            type: 'edge', z: (va.p2.z + vb.p2.z) / 2, w: (va.p4.w + vb.p4.w) / 2,
+            a: va.p2, b: vb.p2, weight: shapeKey === '24cell' ? 0.88 : 1.05, alpha: 0.62
+          });
+        });
+
+        verts.forEach(v => {
+          drawList.push({
+            type: 'node', z: v.p2.z + 0.03, w: v.p4.w, p: v.p2,
+            radius: (shapeKey === '24cell' ? 3.1 : 3.6) * v.p2.scale,
+            accent: v.p4.w > 0.25, glow: 0.35
+          });
+        });
+
+        return drawList;
+      }
+
+      /* ========================================================================
+         6. OPTICAL THEMES & 1-TAP 60FPS VIDEO CAPTURE
+         ======================================================================== */
+      const THEMES = {
+        obsidian: {
+          bgCore: '#0E0F12',
+          bgEdge: '#07080A',
+          negW: [158, 178, 202],
+          posW: [230, 222, 208],
+          accent: [214, 194, 159]
+        },
+        alabaster: {
+          bgCore: '#EFECE6',
+          bgEdge: '#DFDBD2',
+          negW: [72, 84, 102],
+          posW: [38, 36, 32],
+          accent: [158, 123, 70]
+        }
+      };
+
+      function mixColor(c1, c2, t, alpha) {
+        const r = Math.round(lerp(c1[0], c2[0], t));
+        const g = Math.round(lerp(c1[1], c2[1], t));
+        const b = Math.round(lerp(c1[2], c2[2], t));
+        return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+      }
+
+      class ClipRecorder {
+        constructor(canvasEl, btnEl) {
+          this.canvas = canvasEl;
+          this.btn = btnEl;
+          this.recorder = null;
+          this.chunks = [];
+          this.recording = false;
+          this.autoTimer = null;
+        }
+
+        toggle(autoStopMs = 0) {
+          if (this.recording) {
+            this.stop();
+            return;
+          }
+          if (!this.canvas.captureStream || typeof MediaRecorder === 'undefined') return;
+          try {
+            const stream = this.canvas.captureStream(60);
+            const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+              ? 'video/webm;codecs=vp9'
+              : 'video/webm';
+            this.recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6000000 });
+            this.chunks = [];
+
+            this.recorder.ondataavailable = e => {
+              if (e.data && e.data.size > 0) this.chunks.push(e.data);
+            };
+
+            this.recorder.onstop = () => {
+              const blob = new Blob(this.chunks, { type: mime });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `axiom-w-${Date.now()}.webm`;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+            };
+
+            this.recorder.start();
+            this.recording = true;
+            this.btn.classList.add('recording');
+            triggerHaptic(12);
+
+            if (autoStopMs > 0) {
+              this.autoTimer = setTimeout(() => this.stop(), autoStopMs);
+            }
+          } catch (_) {
+            this.recording = false;
+            this.btn.classList.remove('recording');
+          }
+        }
+
+        stop() {
+          if (!this.recording) return;
+          clearTimeout(this.autoTimer);
+          this.recording = false;
+          this.btn.classList.remove('recording');
+          try {
+            if (this.recorder && this.recorder.state !== 'inactive') {
+              this.recorder.stop();
+            }
+          } catch (_) {}
+          triggerHaptic(10);
+        }
+      }
+
+      /* ========================================================================
+         7. AD-READY TACTICAL HINT HOOK (window.AXIOM_REQUEST_HINT_AD)
+         ======================================================================== */
+      const scanModalEl = document.getElementById('scanModal');
+      const scanBarFillEl = document.getElementById('scanBarFill');
+      let scanInProgress = false;
+
+      /**
+       * Global Ad Wrapper Hook:
+       * Replace or wrap window.AXIOM_REQUEST_HINT_AD(onReward) with AdMob / Adsterra /
+       * Monetag rewarded interstitial callback. Calls onReward() once ad finishes.
+       */
+      window.AXIOM_REQUEST_HINT_AD = function defaultResonanceScan(onReward) {
+        if (scanInProgress) return;
+        scanInProgress = true;
+        scanBarFillEl.style.width = '0%';
+        scanModalEl.classList.add('visible');
+        scanModalEl.setAttribute('aria-hidden', 'false');
+
+        const duration = 3000;
+        const start = performance.now();
+
+        function step(now) {
+          const pct = clamp(((now - start) / duration) * 100, 0, 100);
+          scanBarFillEl.style.width = `${pct.toFixed(1)}%`;
+          if (pct < 100) {
+            requestAnimationFrame(step);
+          } else {
+            scanModalEl.classList.remove('visible');
+            scanModalEl.setAttribute('aria-hidden', 'true');
+            scanInProgress = false;
+            if (typeof onReward === 'function') onReward();
+          }
+        }
+        requestAnimationFrame(step);
+      };
+
+      /* ========================================================================
+         8. APPLICATION STATE, PRECISION SOLVE ENGINE & CONTROLS
+         ======================================================================== */
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const audio = new HarmonicAudio();
+
+      const introOverlayEl = document.getElementById('introOverlay');
+      const levelDotsEl = document.getElementById('levelDots');
+      const hintBtn = document.getElementById('hintBtn');
+      const hintDirTagEl = document.getElementById('hintDirTag');
+      const sandboxBtn = document.getElementById('sandboxBtn');
+      const recordBtn = document.getElementById('recordBtn');
+      const audioBtn = document.getElementById('audioBtn');
+      const audioWave1 = document.getElementById('audioWave1');
+      const audioWave2 = document.getElementById('audioWave2');
+      const themeBtn = document.getElementById('themeBtn');
+      const sandboxBarEl = document.getElementById('sandboxBar');
+      const shapeBtns = Array.from(sandboxBarEl.querySelectorAll('[data-shape]'));
+      const autoSpinBtn = document.getElementById('autoSpinBtn');
+      const planeSelectorEl = document.getElementById('planeSelector');
+      const planeBtns = Array.from(planeSelectorEl.querySelectorAll('.pill-btn[data-plane]'));
+      const sensToggleBtn = document.getElementById('sensToggleBtn');
+      const sensBarEl = document.getElementById('sensBar');
+      const sensChips = Array.from(sensBarEl.querySelectorAll('.sens-chip'));
+      const sensRangeEl = document.getElementById('sensRange');
+      const nudgeMinusBtn = document.getElementById('nudgeMinusBtn');
+      const nudgePlusBtn = document.getElementById('nudgePlusBtn');
+      const wRailEl = document.getElementById('wRail');
+      const wTicksEl = document.getElementById('wTicks');
+      const wThumbEl = document.getElementById('wThumb');
+      const wThumbRingEl = document.getElementById('wThumbRing');
+      const wThumbCoreEl = document.getElementById('wThumbCore');
+      const wReadoutEl = document.getElementById('wReadout');
+
+      const recorder = new ClipRecorder(canvas, recordBtn);
+
+      for (let i = 0; i <= 24; i++) {
+        const tick = document.createElement('div');
+        tick.className = 'w-tick' + (i % 6 === 0 ? ' major' : '');
+        wTicksEl.appendChild(tick);
+      }
+
+      function loadSavedProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { levelIdx: 0, solved: [] };
+          const parsed = JSON.parse(raw);
+          return {
+            levelIdx: clamp(Number(parsed.levelIdx) || 0, 0, LEVELS.length - 1),
+            solved: Array.isArray(parsed.solved) ? parsed.solved : []
+          };
+        } catch (_) {
+          return { levelIdx: 0, solved: [] };
+        }
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            levelIdx: state.levelIdx,
+            solved: Array.from(state.solvedLevels)
+          }));
+        } catch (_) {}
+      }
+
+      function loadSavedSensitivity() {
+        try {
+          const raw = localStorage.getItem(SENS_STORAGE_KEY);
+          if (raw === null) return 0.50;
+          const val = parseFloat(raw);
+          return Number.isFinite(val) ? clamp(val, 0.10, 2.00) : 0.50;
+        } catch (_) {
+          return 0.50;
+        }
+      }
+
+      function saveSensitivity(val) {
+        try {
+          localStorage.setItem(SENS_STORAGE_KEY, val.toFixed(2));
+        } catch (_) {}
+      }
+
+      const saved = loadSavedSensitivity();
+      const savedProgress = loadSavedProgress();
+
+      const state = {
+        introDissolved: false,
+        levelIdx: savedProgress.levelIdx,
+        solvedLevels: new Set(savedProgress.solved),
+        sensitivity: saved,
+        sensPanelOpen: false,
+        sandboxMode: false,
+        sandboxShape: '8cell',
+        autoSpin: false,
+        themeName: 'obsidian',
+        activePlane: 'xw',
+        rot: { xy: 0, xz: 0.36, yz: 0.24, xw: 0, yw: 0, zw: 0 },
+        vel: { xy: 0, xz: 0, yz: 0, xw: 0, yw: 0, zw: 0 },
+        proximity: 0,
+        magneticActive: false,
+        hintPlane: null,
+        hintExpiry: 0,
+        idleTime: 0,
+        holdTimer: 0,
+        solving: false,
+        solveTimer: 0,
+        transitionAlpha: 1,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        dpr: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      function updateSensitivityUI() {
+        const formatted = `${state.sensitivity.toFixed(2)}×`;
+        sensToggleBtn.textContent = `SENS ${formatted}`;
+        sensToggleBtn.classList.toggle('active', state.sensPanelOpen);
+        sensBarEl.classList.toggle('hidden', !state.sensPanelOpen);
+        sensRangeEl.value = state.sensitivity.toFixed(2);
+        sensChips.forEach(chip => {
+          const chipVal = parseFloat(chip.dataset.sens);
+          chip.classList.toggle('active', Math.abs(chipVal - state.sensitivity) < 0.015);
+        });
+      }
+
+      function setSensitivity(newVal) {
+        state.sensitivity = clamp(Math.round(newVal * 20) / 20, 0.10, 2.00);
+        saveSensitivity(state.sensitivity);
+        updateSensitivityUI();
+      }
+        audio.init();
+      }
+
+      function renderLevelDots() {
+        levelDotsEl.innerHTML = '';
+        LEVELS.forEach((_, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'level-dot' +
+            (idx === state.levelIdx ? ' active' : '') +
+            (state.solvedLevels.has(idx) ? ' solved' : '');
+          btn.setAttribute('aria-label', `Level ${idx + 1}`);
+          btn.addEventListener('click', () => {
+            registerInteraction();
+            loadLevel(idx);
+          });
+          levelDotsEl.appendChild(btn);
+        });
+      }
+
+      function clearTacticalHint() {
+        state.hintPlane = null;
+        state.hintExpiry = 0;
+        hintBtn.classList.remove('active');
+        hintDirTagEl.classList.remove('visible');
+      }
+
+      function activateTacticalHint() {
+        if (state.sandboxMode || state.solving) return;
+        const lvl = LEVELS[state.levelIdx];
+        let worstPlane = lvl.planes[0];
+        let maxErr = -1;
+
+        lvl.planes.forEach(p => {
+          const tgt = lvl.target[p];
+          if (tgt !== undefined) {
+            const err = angleDiff(state.rot[p], tgt);
+            if (err > maxErr) {
+              maxErr = err;
+              worstPlane = p;
+            }
+          }
+        });
+
+        state.hintPlane = worstPlane;
+        state.hintExpiry = performance.now() + 6000;
+        state.activePlane = worstPlane;
+        hintBtn.classList.add('active');
+        audio.playHintReveal();
+        updatePlaneButtons();
+        updateRailUI();
+      }
+
+      function updateHintTag(now) {
+        if (!state.hintPlane || now >= state.hintExpiry || state.sandboxMode || state.solving) {
+          if (state.hintPlane) clearTacticalHint();
+          return;
+        }
+        const lvl = LEVELS[state.levelIdx];
+        const tgt = lvl.target[state.hintPlane];
+        const signed = signedAngleDiff(state.rot[state.hintPlane], tgt);
+        const absNorm = Math.abs(signed) / PI;
+
+        if (absNorm <= 0.024) {
+          hintDirTagEl.textContent = `${state.hintPlane.toUpperCase()} ◈ ALIGNED`;
+        } else {
+          const arrow = signed > 0 ? '▶' : '◀';
+          hintDirTagEl.textContent = `${state.hintPlane.toUpperCase()} ${arrow}`;
+        }
+        hintDirTagEl.classList.add('visible');
+      }
+
+      function updatePlaneButtons() {
+        const planes = state.sandboxMode ? ['xw', 'yw', 'zw', 'xy'] : LEVELS[state.levelIdx].planes;
+        if (!planes.includes(state.activePlane)) state.activePlane = planes[0];
+
+        planeBtns.forEach(btn => {
+          const p = btn.dataset.plane;
+          const visible = planes.includes(p);
+          btn.classList.toggle('hidden', !visible);
+          btn.classList.toggle('active', p === state.activePlane);
+          btn.classList.toggle('hint-focus', !state.sandboxMode && state.hintPlane === p);
+        });
+      }
+
+      function loadLevel(idx) {
+        state.levelIdx = idx;
+        saveProgress();
+        const lvl = LEVELS[idx];
+        state.rot = { ...lvl.initRot };
+        state.vel = { xy: 0, xz: 0, yz: 0, xw: 0, yw: 0, zw: 0 };
+        state.activePlane = lvl.planes[0];
+        state.solving = false;
+        state.solveTimer = 0;
+        state.holdTimer = 0;
+        state.idleTime = 0;
+        clearTacticalHint();
+        state.proximity = lvl.proximity(state.rot);
+        state.transitionAlpha = 0.0;
+        wRailEl.classList.remove('pulse-hint');
+        renderLevelDots();
+        updatePlaneButtons();
+        updateRailUI();
+      }
+
+      function updateRailUI() {
+        const angle = wrapAngle(state.rot[state.activePlane]);
+        const normalized = angle / PI; // -1.000 to +1.000
+        const pct = ((normalized + 1) / 2) * 100;
+        wThumbEl.style.left = `${pct}%`;
+
+        const sign = normalized >= 0 ? '+' : '';
+        wReadoutEl.textContent = `${sign}${normalized.toFixed(3)}`;
+
+        const p = state.sandboxMode ? 0 : state.proximity;
+        const ringScale = 1.32 - p * 0.34;
+        wThumbRingEl.style.transform = `scale(${ringScale.toFixed(3)})`;
+
+        // Only illuminates when ALL active planes simultaneously converge near true 4D solution
+        if (p > 0.94) {
+          wThumbRingEl.style.borderColor = 'var(--accent)';
+          wThumbCoreEl.style.backgroundColor = 'var(--accent)';
+        } else {
+          wThumbRingEl.style.borderColor = 'var(--ink-muted)';
+          wThumbCoreEl.style.backgroundColor = 'var(--ink-primary)';
+        }
+      }
+
+      /**
+       * Apply rotation delta on activePlane, including Master-Tier cross-plane
+       * coupling (Levels 12–15: adjusting ZW induces harmonic phase drift on XW)
+       */
+      function applyPlaneDelta(plane, delta) {
+        state.rot[plane] = wrapAngle(state.rot[plane] + delta);
+        if (!state.sandboxMode) {
+          const lvl = LEVELS[state.levelIdx];
+          if (lvl.coupling && lvl.coupling.from === plane) {
+            const coupledPlane = lvl.coupling.to;
+            state.rot[coupledPlane] = wrapAngle(state.rot[coupledPlane] + delta * lvl.coupling.ratio);
+          }
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         Canvas Pointer & Multi-Touch Controls
+         ---------------------------------------------------------------------- */
+      const pointers = new Map();
+      let isRightDrag = false;
+
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      canvas.addEventListener('pointerdown', e => {
+        if (scanInProgress) return;
+        registerInteraction();
+        canvas.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (e.button === 2) isRightDrag = true;
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!pointers.has(e.pointerId) || state.solving || scanInProgress) return;
+        state.idleTime = 0;
+        const prev = pointers.get(e.pointerId);
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size >= 2 || isRightDrag) {
+          const delta = dx * 0.0055 * state.sensitivity;
+          state.vel[state.activePlane] = 0;
+          applyPlaneDelta(state.activePlane, delta);
+          audio.playTick(state.rot[state.activePlane]);
+        } else {
+          state.vel.xz += dx * 0.0020;
+          state.vel.yz += dy * 0.0020;
+          state.rot.xz += dx * 0.0052;
+          state.rot.yz += dy * 0.0052;
+        }
+      });
+
+      function releasePointer(e) {
+        pointers.delete(e.pointerId);
+        if (pointers.size === 0) isRightDrag = false;
+      }
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        if (scanInProgress) return;
+        registerInteraction();
+        if (state.solving) return;
+        const delta = (e.deltaY || e.deltaX) * 0.0014 * state.sensitivity;
+        state.vel[state.activePlane] = 0;
+        applyPlaneDelta(state.activePlane, delta);
+        audio.playTick(state.rot[state.activePlane]);
+      }, { passive: false });
+
+      /* ----------------------------------------------------------------------
+         Bottom W-Axis Relative Delta Rail Controls (Zero-Jump, Zero-Overshoot)
+         ---------------------------------------------------------------------- */
+      let railDragging = false;
+      let railLastX = 0;
+
+      function scrubRailRelative(clientX) {
+        if (state.solving || scanInProgress) return;
+        state.idleTime = 0;
+        const rect = wRailEl.getBoundingClientRect();
+        const width = Math.max(rect.width, 40);
+        const dx = clientX - railLastX;
+        railLastX = clientX;
+
+        // Relative normalized delta scaled by user sensitivity (1.00x = full rail sweep = 2.0 normalized = TAU rad)
+        const normalizedDelta = (dx / width) * 2.0 * state.sensitivity;
+        const radDelta = normalizedDelta * PI;
+
+        applyPlaneDelta(state.activePlane, radDelta);
+        state.vel[state.activePlane] = 0;
+        audio.playTick(state.rot[state.activePlane]);
+      }
+
+      wRailEl.addEventListener('pointerdown', e => {
+        if (scanInProgress) return;
+        registerInteraction();
+        railDragging = true;
+        railLastX = e.clientX;
+        state.vel[state.activePlane] = 0;
+        wRailEl.setPointerCapture(e.pointerId);
+      });
+
+      wRailEl.addEventListener('pointermove', e => {
+        if (!railDragging) return;
+        scrubRailRelative(e.clientX);
+      });
+
+      wRailEl.addEventListener('pointerup', () => {
+        railDragging = false;
+        state.vel[state.activePlane] = 0;
+      });
+      wRailEl.addEventListener('pointercancel', () => {
+        railDragging = false;
+        state.vel[state.activePlane] = 0;
+      });
+
+      /* ----------------------------------------------------------------------
+         Surgical 0.001 Micro-Nudge Steppers (- / +) & Sensitivity Panel Events
+         ---------------------------------------------------------------------- */
+      function nudgeActivePlane(stepUnits) {
+        if (scanInProgress || state.solving) return;
+        registerInteraction();
+        state.vel[state.activePlane] = 0;
+        const currentNorm = Math.round((wrapAngle(state.rot[state.activePlane]) / PI) * 1000) / 1000;
+        const targetNorm = currentNorm + stepUnits;
+        const targetRad = wrapAngle(targetNorm * PI);
+        const delta = signedAngleDiff(state.rot[state.activePlane], targetRad);
+        applyPlaneDelta(state.activePlane, delta);
+        triggerHaptic(6);
+        audio.playTick(state.rot[state.activePlane]);
+      }
+
+      nudgeMinusBtn.addEventListener('click', () => nudgeActivePlane(-0.001));
+      nudgePlusBtn.addEventListener('click', () => nudgeActivePlane(0.001));
+
+      sensToggleBtn.addEventListener('click', () => {
+        if (scanInProgress) return;
+        registerInteraction();
+        state.sensPanelOpen = !state.sensPanelOpen;
+        updateSensitivityUI();
+      });
+
+      sensChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          registerInteraction();
+          setSensitivity(parseFloat(chip.dataset.sens));
+          triggerHaptic(8);
+        });
+      });
+
+      sensRangeEl.addEventListener('input', () => {
+        registerInteraction();
+        setSensitivity(parseFloat(sensRangeEl.value));
+      });
+
+      function releasePointer(e) {
+        pointers.delete(e.pointerId);
+        if (pointers.size === 0) isRightDrag = false;
+      }
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        if (scanInProgress) return;
+        registerInteraction();
+        if (state.solving) return;
+        const delta = (e.deltaY || e.deltaX) * 0.0014;
+        state.vel[state.activePlane] += delta * 0.25;
+        applyPlaneDelta(state.activePlane, delta);
+        audio.playTick(state.rot[state.activePlane]);
+      }, { passive: false });
+
+      /* ----------------------------------------------------------------------
+         Bottom W-Axis Precision Rail Controls (-1.000 to +1.000 -> -π to +π)
+         ---------------------------------------------------------------------- */
+      let railDragging = false;
+
+      function scrubRail(clientX) {
+        if (state.solving || scanInProgress) return;
+        state.idleTime = 0;
+        const rect = wRailEl.getBoundingClientRect();
+        const t = clamp((clientX - rect.left) / rect.width, 0, 1);
+        let targetAngle = t * TAU - PI;
+
+        // Micro-detent only within the final 0.012 normalized (~0.038 rad) radius
+        if (!state.sandboxMode) {
+          const lvl = LEVELS[state.levelIdx];
+          const p = state.activePlane;
+          const tgt = lvl.target[p];
+          if (tgt !== undefined && angleDiff(targetAngle, tgt) < 0.038) {
+            targetAngle = lerpAngle(targetAngle, tgt, 0.38);
+          }
+        }
+
+        const prevAngle = state.rot[state.activePlane];
+        const delta = signedAngleDiff(prevAngle, targetAngle);
+        applyPlaneDelta(state.activePlane, delta);
+        state.vel[state.activePlane] = 0;
+        audio.playTick(state.rot[state.activePlane]);
+      }
+
+      wRailEl.addEventListener('pointerdown', e => {
+        if (scanInProgress) return;
+        registerInteraction();
+        railDragging = true;
+        wRailEl.setPointerCapture(e.pointerId);
+        scrubRail(e.clientX);
+      });
+
+      wRailEl.addEventListener('pointermove', e => {
+        if (!railDragging) return;
+        scrubRail(e.clientX);
+      });
+
+      wRailEl.addEventListener('pointerup', () => { railDragging = false; });
+      wRailEl.addEventListener('pointercancel', () => { railDragging = false; });
+
+      /* ----------------------------------------------------------------------
+         HUD Buttons (Hint, AXIOM LAB, Record, Audio, Theme)
+         ---------------------------------------------------------------------- */
+      planeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (scanInProgress) return;
+          registerInteraction();
+          state.activePlane = btn.dataset.plane;
+          updatePlaneButtons();
+          updateRailUI();
+        });
+      });
+
+      hintBtn.addEventListener('click', () => {
+        if (scanInProgress || state.sandboxMode || state.solving) return;
+        registerInteraction();
+        window.AXIOM_REQUEST_HINT_AD(() => {
+          activateTacticalHint();
+        });
+      });
+
+      sandboxBtn.addEventListener('click', () => {
+        if (scanInProgress) return;
+        registerInteraction();
+        state.sandboxMode = !state.sandboxMode;
+        sandboxBtn.classList.toggle('active', state.sandboxMode);
+        sandboxBarEl.classList.toggle('hidden', !state.sandboxMode);
+        levelDotsEl.classList.toggle('hidden', state.sandboxMode);
+        hintBtn.classList.toggle('hidden', state.sandboxMode);
+        clearTacticalHint();
+        state.transitionAlpha = 0.0;
+        if (!state.sandboxMode) {
+          loadLevel(state.levelIdx);
+        } else {
+          state.solving = false;
+          state.rot = { xy: 0, xz: 0.45, yz: 0.35, xw: 0.25, yw: 0, zw: 0 };
+          state.vel = { xy: 0, xz: 0, yz: 0, xw: 0, yw: 0, zw: 0 };
+          updatePlaneButtons();
+          updateRailUI();
+        }
+      });
+
+      shapeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          registerInteraction();
+          state.sandboxShape = btn.dataset.shape;
+          shapeBtns.forEach(b => b.classList.toggle('active', b === btn));
+          state.transitionAlpha = 0.0;
+        });
+      });
+
+      autoSpinBtn.addEventListener('click', () => {
+        registerInteraction();
+        state.autoSpin = !state.autoSpin;
+        autoSpinBtn.classList.toggle('active', state.autoSpin);
+      });
+
+      recordBtn.addEventListener('click', () => {
+        registerInteraction();
+        recorder.toggle(state.solving ? 4000 : 0);
+      });
+
+      audioBtn.addEventListener('click', () => {
+        registerInteraction();
+        audio.setEnabled(!audio.enabled);
+        audioWave1.style.opacity = audio.enabled ? '1' : '0.15';
+        audioWave2.style.opacity = audio.enabled ? '1' : '0.15';
+      });
+
+      themeBtn.addEventListener('click', () => {
+        registerInteraction();
+        state.themeName = state.themeName === 'obsidian' ? 'alabaster' : 'obsidian';
+        document.body.classList.toggle('alabaster', state.themeName === 'alabaster');
+      });
+
+      function handleResize() {
+        state.width = window.innerWidth;
+        state.height = window.innerHeight;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        canvas.style.width = `${state.width}px`;
+        canvas.style.height = `${state.height}px`;
+      }
+      window.addEventListener('resize', handleResize);
+
+      /* ========================================================================
+         9. PRECISION SOLVE EVALUATION & 60FPS RENDER LOOP
+         ======================================================================== */
+      const SOLVE_TOLERANCE_RAD = 0.026 * PI; // ~0.081 rad (0.026 normalized units per plane)
+
+      function isLevelSolved(lvl, rot) {
+        for (let i = 0; i < lvl.planes.length; i++) {
+          const p = lvl.planes[i];
+          const tgt = lvl.target[p];
+          if (tgt !== undefined && angleDiff(rot[p], tgt) > SOLVE_TOLERANCE_RAD) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      let lastTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        const theme = THEMES[state.themeName];
+        const lvl = LEVELS[state.levelIdx];
+
+        if (state.transitionAlpha < 1) {
+          state.transitionAlpha = Math.min(1, state.transitionAlpha + dt * 2.4);
+        }
+
+        const damping = Math.pow(0.05, dt);
+        let unfoldScale = 1.0;
+        let solveFade = 1.0;
+        state.magneticActive = false;
+
+        if (state.sandboxMode) {
+          ['xy', 'xz', 'yz', 'xw', 'yw', 'zw'].forEach(axis => {
+            state.rot[axis] = wrapAngle(state.rot[axis] + state.vel[axis] * dt * 14);
+            state.vel[axis] *= damping;
+            if (Math.abs(state.vel[axis]) < 0.00005) state.vel[axis] = 0;
+          });
+          if (state.autoSpin && pointers.size === 0 && !railDragging) {
+            state.rot.xw = wrapAngle(state.rot.xw + dt * 0.55);
+            state.rot.zw = wrapAngle(state.rot.zw + dt * 0.35);
+            state.rot.xz = wrapAngle(state.rot.xz + dt * 0.25);
+          } else if (pointers.size === 0 && !railDragging) {
+            state.rot.xz += dt * 0.04;
+          }
+          state.proximity = 0.25;
+        } else if (!state.solving) {
+          if (pointers.size === 0 && !railDragging && !scanInProgress) {
+            state.idleTime += dt;
+            if (state.idleTime >= 5.5) {
+              wRailEl.classList.add('pulse-hint');
+            }
+          }
+
+          ['xy', 'xz', 'yz'].forEach(axis => {
+            state.rot[axis] = wrapAngle(state.rot[axis] + state.vel[axis] * dt * 14);
+            state.vel[axis] *= damping;
+            if (Math.abs(state.vel[axis]) < 0.00005) state.vel[axis] = 0;
+          });
+
+          ['xw', 'yw', 'zw', 'xy'].forEach(axis => {
+            if (Math.abs(state.vel[axis]) > 0.00005) {
+              applyPlaneDelta(axis, state.vel[axis] * dt * 14);
+              state.vel[axis] *= damping;
+            } else {
+              state.vel[axis] = 0;
+            }
+          });
+
+          // Subtle micro-detent on release only within the final 0.006 normalized radius (so 0.001 steps never fight you)
+          if (!railDragging && pointers.size === 0) {
+            lvl.planes.forEach(p => {
+              const tgt = lvl.target[p];
+              if (tgt !== undefined) {
+                const diff = angleDiff(state.rot[p], tgt);
+                if (diff < 0.019 && diff > 0.0005) {
+                  state.rot[p] = lerpAngle(state.rot[p], tgt, Math.min(1, dt * 4.5));
+                  state.magneticActive = true;
+                }
+              }
+            });
+            state.rot.xz += dt * 0.042;
+          }
+
+          updateHintTag(now);
+          state.proximity = lvl.proximity(state.rot);
+
+          // Strict Precision Solve Check across all active planes simultaneously
+          const wSpeed = Math.abs(state.vel.xw) + Math.abs(state.vel.yw) + Math.abs(state.vel.zw) + Math.abs(state.vel.xy);
+          if (isLevelSolved(lvl, state.rot) && wSpeed < 0.05) {
+            state.holdTimer += dt;
+            if (state.holdTimer > 0.30) {
+              state.solving = true;
+              state.solveTimer = 0;
+              state.solvedLevels.add(state.levelIdx);
+              saveProgress();
+              clearTacticalHint();
+              wRailEl.classList.remove('pulse-hint');
+              renderLevelDots();
+              audio.playSolveChord();
+            }
+          } else {
+            state.holdTimer = Math.max(0, state.holdTimer - dt * 2.5);
+          }
+        } else {
+          // 1.85-second Sculptural Unfold Payoff Transition
+          state.solveTimer += dt;
+          const progress = clamp(state.solveTimer / 1.85, 0, 1);
+
+          lvl.planes.forEach(p => {
+            if (lvl.target[p] !== undefined) {
+              state.rot[p] = lerpAngle(state.rot[p], lvl.target[p], Math.min(1, dt * 8));
+            }
+          });
+          state.rot.xz += dt * (0.22 + progress * 0.45);
+          state.proximity = lerp(state.proximity, 1.0, Math.min(1, dt * 10));
+
+          if (progress > 0.35) {
+            const u = easeInOutCubic((progress - 0.35) / 0.65);
+            unfoldScale = 1.0 + u * 0.42;
+            solveFade = 1.0 - Math.pow(u, 1.8);
+          }
+
+          if (state.solveTimer >= 1.85) {
+            loadLevel((state.levelIdx + 1) % LEVELS.length);
+          }
+        }
+
+        const motionEnergy = Math.abs(state.vel.xz) + Math.abs(state.vel.yz) + Math.abs(state.vel[state.activePlane]);
+        audio.updateProximity(state.proximity, motionEnergy * 10);
+        updateRailUI();
+
+        // Render Frame
+        ctx.save();
+        ctx.scale(state.dpr, state.dpr);
+
+        const cx = state.width * 0.5;
+        const cy = state.height * 0.49;
+        const maxR = Math.hypot(state.width, state.height) * 0.65;
+
+        // Matte Ceramic Radial Surface
+        const bgGrad = ctx.createRadialGradient(cx, cy, maxR * 0.05, cx, cy, maxR);
+        bgGrad.addColorStop(0, theme.bgCore);
+        bgGrad.addColorStop(1, theme.bgEdge);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        // Subtle Global Resonance Shimmer (Only appears when ALL planes converge near solution)
+        if (!state.sandboxMode && (state.proximity > 0.72 || state.magneticActive)) {
+          const haloAlpha = Math.pow(Math.max(0, state.proximity - 0.72) * 3.57, 2) * 0.105 * state.transitionAlpha * solveFade;
+          const haloR = Math.min(state.width, state.height) * (0.34 + (unfoldScale - 1) * 0.5);
+          const haloGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, haloR);
+          haloGrad.addColorStop(0, mixColor(theme.accent, theme.accent, 0, haloAlpha));
+          haloGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = haloGrad;
+          ctx.fillRect(0, 0, state.width, state.height);
+        }
+
+        // Collect & Depth-Sort 4D Primitives
+        const fovScale = Math.min(state.width, state.height) * 0.256 * unfoldScale;
+        const drawList = state.sandboxMode
+          ? renderSandbox(state.rot, { cx, cy, scale: fovScale }, state.sandboxShape)
+          : lvl.render(ctx, state.rot, { cx, cy, scale: fovScale }, theme, state.proximity);
+
+        drawList.sort((a, b) => a.z - b.z);
+        ctx.globalAlpha = state.transitionAlpha * solveFade;
+
+        for (let i = 0; i < drawList.length; i++) {
+          const item = drawList[i];
+          const wNorm = clamp((item.w + 1.4) / 2.8, 0, 1);
+          const depthFade = clamp(0.42 + wNorm * 0.58, 0.32, 1);
+
+          if (item.type === 'face') {
+            ctx.beginPath();
+            ctx.moveTo(item.pts[0].sx, item.pts[0].sy);
+            for (let k = 1; k < item.pts.length; k++) {
+              ctx.lineTo(item.pts[k].sx, item.pts[k].sy);
+            }
+            ctx.closePath();
+            ctx.fillStyle = mixColor(theme.negW, theme.posW, wNorm, item.alpha * depthFade);
+            ctx.fill();
+          } else if (item.type === 'edge') {
+            ctx.beginPath();
+            ctx.moveTo(item.a.sx, item.a.sy);
+            ctx.lineTo(item.b.sx, item.b.sy);
+            ctx.lineWidth = (item.weight || 1) * (0.72 + wNorm * 0.48);
+            if (item.dashed) ctx.setLineDash([3, 5]);
+            else ctx.setLineDash([]);
+            ctx.strokeStyle = item.accent
+              ? mixColor(theme.accent, theme.accent, 0, (item.alpha || 0.82) * depthFade)
+              : mixColor(theme.negW, theme.posW, wNorm, (item.alpha || 0.72) * depthFade);
+            ctx.stroke();
+            if (item.dashed) ctx.setLineDash([]);
+          } else if (item.type === 'ring') {
+            ctx.beginPath();
+            ctx.arc(item.p.sx, item.p.sy, Math.max(2, item.radius), 0, TAU);
+            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = mixColor(theme.accent, theme.accent, 0, item.alpha || 0.72);
+            ctx.stroke();
+          } else if (item.type === 'node') {
+            const r = Math.max(2, item.radius);
+            if (item.glow && item.glow > 0.45) {
+              ctx.beginPath();
+              ctx.arc(item.p.sx, item.p.sy, r * (1.85 + item.glow * 1.15), 0, TAU);
+              ctx.fillStyle = mixColor(theme.accent, theme.accent, 0, item.glow * 0.17);
+              ctx.fill();
+            }
+            ctx.beginPath();
+            ctx.arc(item.p.sx, item.p.sy, r, 0, TAU);
+            ctx.fillStyle = item.accent
+              ? mixColor(theme.accent, theme.accent, 0, 0.94)
+              : mixColor(theme.negW, theme.posW, wNorm, 0.88);
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+        requestAnimationFrame(tick);
+      }
+
+      window.onload = function () {
+        handleResize();
+        updateSensitivityUI();
+        loadLevel(state.levelIdx);
+        requestAnimationFrame(tick);
+      };
+    })();
+  </script>
+</body>
+</html>
