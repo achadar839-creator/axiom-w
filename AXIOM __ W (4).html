@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AXIOM // W</title>
+  <style>
+    /* ==========================================================================
+       AXIOM // W — Obsidian Topological Interface
+       ========================================================================== */
+    :root {
+      --bg-void: #05060a;
+      --bg-core: #0b0e18;
+      --surface-glass: rgba(11, 14, 24, 0.82);
+      --border-hairline: rgba(226, 232, 240, 0.14);
+      --ink-primary: rgba(241, 245, 249, 0.94);
+      --ink-muted: rgba(148, 163, 184, 0.56);
+      --cyan: #00f0ff;
+      --cyan-soft: rgba(0, 240, 255, 0.22);
+      --gold: #ffd166;
+      --gold-soft: rgba(255, 209, 102, 0.26);
+      --violet: #9b5de5;
+      --emerald: #06d6a0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: var(--ink-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    /* Full-Viewport 4D Projection Canvas */
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    /* Clean View Toggle (Hides HUD for screen recording) */
+    body.clean-view .hud-top,
+    body.clean-view .hud-bottom {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .restore-hud-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid var(--cyan-soft);
+      color: var(--cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    body.clean-view .restore-hud-btn {
+      display: inline-flex;
+    }
+
+    /* ==========================================================================
+       Top Compact HUD Bar
+       ========================================================================== */
+    .hud-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(10px, env(safe-area-inset-top, 10px)) clamp(10px, 3vw, 18px) 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 12;
+      transition: opacity 0.28s ease;
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      pointer-events: none;
+      order: 1;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(11px, 2.8vw, 13px);
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: var(--cyan);
+      text-shadow: 0 0 14px rgba(0, 240, 255, 0.35);
+      white-space: nowrap;
+    }
+
+    .level-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: clamp(9px, 2.2vw, 10.5px);
+      font-weight: 500;
+      letter-spacing: 0.13em;
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 54vw;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: clamp(5px, 1.2vw, 8px);
+      pointer-events: auto;
+      order: 2;
+      flex-shrink: 0;
+    }
+
+    .progress-pips {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(3px, 0.9vw, 6px);
+      pointer-events: auto;
+      order: 3;
+      width: 100%;
+      padding-top: 4px;
+    }
+
+    @media (min-width: 820px) {
+      .hud-top {
+        flex-wrap: nowrap;
+      }
+      .progress-pips {
+        order: 2;
+        width: auto;
+        padding-top: 0;
+      }
+      .hud-actions {
+        order: 3;
+      }
+      .level-badge {
+        max-width: none;
+      }
+    }
+
+    .progress-pips.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .pip-btn {
+      width: clamp(11px, 2.8vw, 15px);
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .pip-btn::after {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      border: 1px solid var(--ink-muted);
+      background: transparent;
+      transition: all 0.25s ease;
+    }
+
+    .pip-btn.solved::after {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      opacity: 0.78;
+    }
+
+    .pip-btn.active::after {
+      width: 7px;
+      height: 7px;
+      background: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-soft);
+    }
+
+    .top-pill {
+      height: 29px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .top-pill:active {
+      transform: scale(0.93);
+    }
+
+    .top-pill.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.22);
+    }
+
+    .hint-pill {
+      border-color: rgba(255, 209, 102, 0.55);
+      color: var(--gold);
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.16), rgba(155, 93, 229, 0.14));
+      box-shadow: 0 0 14px rgba(255, 209, 102, 0.18);
+    }
+
+    .hint-pill.counting {
+      border-color: var(--gold);
+      background: rgba(255, 209, 102, 0.24);
+      box-shadow: 0 0 16px rgba(255, 209, 102, 0.36);
+    }
+
+    .hint-pill.hidden {
+      display: none;
+    }
+
+    .icon-square {
+      width: 29px;
+      padding: 0;
+    }
+
+    /* ==========================================================================
+       Bottom Precision Controls (Planes, SENS Drawer, Relative Drag Rail)
+       ========================================================================== */
+    .hud-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 0 14px max(20px, env(safe-area-inset-bottom, 20px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      pointer-events: none;
+      z-index: 12;
+      transition: opacity 0.28s ease;
+    }
+
+    .hint-banner {
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid rgba(255, 209, 102, 0.55);
+      color: var(--gold);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+
+    .hint-banner.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    .pill-row.hidden {
+      display: none;
+    }
+
+    .ctrl-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.2s ease;
+    }
+
+    .ctrl-pill.hidden {
+      display: none;
+    }
+
+    .ctrl-pill.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: inset 0 0 0 1px var(--cyan-soft), 0 0 12px rgba(0, 240, 255, 0.18);
+    }
+
+    .ctrl-pill.hint-target {
+      color: var(--gold);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px var(--gold-soft);
+      animation: pulseHintPill 1s ease-in-out infinite;
+    }
+
+    @keyframes pulseHintPill {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    /* Inline Sensitivity Drawer */
+    .sens-drawer {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: auto;
+      max-width: 95vw;
+    }
+
+    .sens-drawer.hidden {
+      display: none;
+    }
+
+    .sens-chip {
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .sens-chip.active {
+      color: var(--gold);
+      border-color: rgba(255, 209, 102, 0.45);
+      background: rgba(255, 209, 102, 0.12);
+    }
+
+    .sens-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: clamp(78px, 22vw, 120px);
+      height: 3px;
+      background: var(--border-hairline);
+      border-radius: 999px;
+      outline: none;
+      cursor: ew-resize;
+      touch-action: pan-x;
+    }
+
+    .sens-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid var(--bg-void);
+      cursor: pointer;
+    }
+
+    .sens-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--gold);
+      border: 2px solid var(--bg-void);
+      cursor: pointer;
+    }
+
+    /* Relative Drag Rail + Surgical 0.001 Micro-Nudge Steppers */
+    .rail-row {
+      width: min(440px, 95vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+      padding-bottom: 14px;
+    }
+
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: var(--surface-glass);
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.15s ease;
+    }
+
+    .step-btn:active {
+      transform: scale(0.88);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .drag-rail {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .rail-track {
+      position: relative;
+      width: 100%;
+      height: 2px;
+      background: var(--border-hairline);
+      border-radius: 999px;
+    }
+
+    .rail-ticks {
+      position: absolute;
+      inset: -6px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .rail-tick {
+      width: 1px;
+      height: 5px;
+      background: rgba(148, 163, 184, 0.22);
+    }
+
+    .rail-tick.major {
+      height: 10px;
+      background: rgba(148, 163, 184, 0.55);
+    }
+
+    .rail-thumb {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .thumb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid var(--cyan);
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .thumb-core {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      transition: background-color 0.2s ease;
+    }
+
+    .rail-readout {
+      position: absolute;
+      bottom: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      color: var(--ink-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       Sleek Level Complete Overlay
+       ========================================================================== */
+    .solve-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 6, 10, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .solve-modal.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .solve-card {
+      width: min(320px, 86vw);
+      padding: 26px 22px;
+      border-radius: 18px;
+      background: var(--surface-glass);
+      border: 1px solid rgba(255, 209, 102, 0.42);
+      box-shadow: 0 0 40px rgba(0, 240, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .solve-kicker {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.26em;
+      color: var(--emerald);
+    }
+
+    .solve-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+    }
+
+    .solve-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    .next-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: linear-gradient(135deg, rgba(255, 209, 102, 0.22), rgba(0, 240, 255, 0.16));
+      color: var(--gold);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      cursor: pointer;
+      transition: transform 0.16s ease;
+    }
+
+    .next-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- Restore HUD Button when Clean View is Active -->
+  <button class="restore-hud-btn" id="restoreHudBtn">SHOW HUD</button>
+
+  <!-- Top Compact HUD -->
+  <header class="hud-top">
+    <div class="brand-block">
+      <div class="brand-title">AXIOM // W</div>
+      <div class="level-badge" id="levelBadge">01 // THE APERTURE • 8-CELL</div>
+    </div>
+
+    <div class="progress-pips" id="progressPips" aria-label="15 Levels"></div>
+
+    <div class="hud-actions">
+      <!-- Tactical Hint Button (Adsterra SmartLink Monetization Trigger) -->
+      <button class="top-pill hint-pill" id="hintBtn" aria-label="Tactical Hint">◈ HINT</button>
+
+      <!-- AXIOM LAB Sandbox Toggle -->
+      <button class="top-pill" id="labBtn" aria-label="AXIOM LAB">LAB</button>
+
+      <!-- Procedural Sound Toggle -->
+      <button class="top-pill icon-square" id="soundBtn" aria-label="Toggle Sound" title="Sound">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path id="waveA" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path id="waveB" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Level Complete Modal -->
+  <div class="solve-modal" id="solveModal" aria-hidden="true">
+    <div class="solve-card">
+      <div class="solve-kicker">SO(4) PHASE LOCKED</div>
+      <div class="solve-title" id="solveModalTitle">01 // THE APERTURE</div>
+      <div class="solve-sub" id="solveModalSub">4D topology aligned within 0.012 rad tolerance.</div>
+      <button class="next-btn" id="nextLevelBtn">NEXT MANIFOLD ▶</button>
+    </div>
+  </div>
+
+  <!-- Bottom Control Dock -->
+  <footer class="hud-bottom">
+    <div class="hint-banner" id="hintBanner">XW ▶ ALIGN</div>
+
+    <!-- AXIOM LAB Sandbox Controls -->
+    <div class="pill-row hidden" id="labBar">
+      <button class="ctrl-pill" data-poly="5cell">5-CELL</button>
+      <button class="ctrl-pill active" data-poly="8cell">8-CELL</button>
+      <button class="ctrl-pill" data-poly="16cell">16-CELL</button>
+      <button class="ctrl-pill" data-poly="24cell">24-CELL</button>
+      <button class="ctrl-pill" id="autoSpinBtn">SPIN</button>
+      <button class="ctrl-pill" id="cleanViewBtn">CLEAN</button>
+    </div>
+
+    <!-- Active Plane Pills + Sensitivity Button -->
+    <div class="pill-row" id="planeBar">
+      <button class="ctrl-pill active" data-plane="xw">XW</button>
+      <button class="ctrl-pill" data-plane="yw">YW</button>
+      <button class="ctrl-pill" data-plane="zw">ZW</button>
+      <button class="ctrl-pill" data-plane="xy">XY</button>
+      <button class="ctrl-pill" id="sensBtn">SENS 0.50×</button>
+    </div>
+
+    <!-- User-Adjustable Sensitivity Drawer -->
+    <div class="sens-drawer hidden" id="sensDrawer">
+      <button class="sens-chip" data-sens="0.15">0.15×</button>
+      <button class="sens-chip" data-sens="0.35">0.35×</button>
+      <button class="sens-chip active" data-sens="0.50">0.50×</button>
+      <button class="sens-chip" data-sens="1.00">1.00×</button>
+      <button class="sens-chip" data-sens="1.50">1.50×</button>
+      <input class="sens-slider" id="sensSlider" type="range" min="0.10" max="2.00" step="0.05" value="0.50" aria-label="Control Sensitivity" />
+    </div>
+
+    <!-- Precision Drag Rail + Surgical 0.001 Micro-Nudge Steppers -->
+    <div class="rail-row">
+      <button class="step-btn" id="minusBtn" aria-label="Decrease 0.001">−</button>
+      <div class="drag-rail" id="dragRail">
+        <div class="rail-track">
+          <div class="rail-ticks" id="railTicks"></div>
+          <div class="rail-thumb" id="railThumb">
+            <div class="thumb-ring" id="thumbRing"></div>
+            <div class="thumb-core" id="thumbCore"></div>
+          </div>
+          <div class="rail-readout" id="railReadout">+0.000</div>
+        </div>
+      </div>
+      <button class="step-btn" id="plusBtn" aria-label="Increase 0.001">+</button>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ========================================================================
+         1. ADSTERRA SMARTLINK MONETIZATION CONFIG
+         ======================================================================== */
+      const ADSTERRA_SMARTLINK = "https://asiafilm.org/4/f69e10cdab16d218fa0656a4154d7611";
+
+      /* ========================================================================
+         2. CONSTANTS, STORAGE KEYS & 4D MATH ENGINE
+         ======================================================================== */
+      const PI = Math.PI;
+      const TAU = Math.PI * 2;
+      const PROGRESS_KEY = 'axiom_w_progress_v4';
+      const SENS_KEY = 'axiom_w_sens_v4';
+      const SOLVE_TOLERANCE = 0.012; // Normalized [-1, +1] error threshold across ALL active planes
+      const MAGNET_RADIUS = 0.018;   // Subtle magnetic pull on release
+
+      function v4(x, y, z, w = 0) {
+        return { x, y, z, w };
+      }
+
+      function clamp(val, min, max) {
+        return val < min ? min : val > max ? max : val;
+      }
+
+      function wrapNorm(n) {
+        let v = ((n + 1) % 2 + 2) % 2 - 1;
+        if (Math.abs(v + 1) < 1e-7) v = 1;
+        return v;
+      }
+
+      function normDiff(a, b) {
+        return Math.abs(wrapNorm(a - b));
+      }
+
+      function signedNormDiff(from, to) {
+        return wrapNorm(to - from);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function lerpNorm(a, b, t) {
+        return wrapNorm(a + wrapNorm(b - a) * t);
+      }
+
+      function mixRGB(c1, c2, t, alpha) {
+        const r = Math.round(lerp(c1[0], c2[0], t));
+        const g = Math.round(lerp(c1[1], c2[1], t));
+        const b = Math.round(lerp(c1[2], c2[2], t));
+        return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
+      }
+
+      // 6-Plane SO(4) 4D Rotation (Normalized [-1, +1] mapped to [-PI, +PI])
+      function rotate4D(p, rotNorm, cam3D) {
+        let x = p.x, y = p.y, z = p.z, w = p.w;
+        let c, s, nx, ny, nz, nw;
+
+        const aXW = rotNorm.xw * PI;
+        const aYW = rotNorm.yw * PI;
+        const aZW = rotNorm.zw * PI;
+        const aXY = rotNorm.xy * PI;
+
+        if (aXW) {
+          c = Math.cos(aXW); s = Math.sin(aXW);
+          nx = x * c - w * s; nw = x * s + w * c;
+          x = nx; w = nw;
+        }
+        if (aYW) {
+          c = Math.cos(aYW); s = Math.sin(aYW);
+          ny = y * c - w * s; nw = y * s + w * c;
+          y = ny; w = nw;
+        }
+        if (aZW) {
+          c = Math.cos(aZW); s = Math.sin(aZW);
+          nz = z * c - w * s; nw = z * s + w * c;
+          z = nz; w = nw;
+        }
+        if (aXY) {
+          c = Math.cos(aXY); s = Math.sin(aXY);
+          nx = x * c - y * s; ny = x * s + y * c;
+          x = nx; y = ny;
+        }
+
+        // 3D Camera Orbit Tilt (XZ and YZ)
+        if (cam3D.xz) {
+          c = Math.cos(cam3D.xz); s = Math.sin(cam3D.xz);
+          nx = x * c - z * s; nz = x * s + z * c;
+          x = nx; z = nz;
+        }
+        if (cam3D.yz) {
+          c = Math.cos(cam3D.yz); s = Math.sin(cam3D.yz);
+          ny = y * c - z * s; nz = y * s + z * c;
+          y = ny; z = nz;
+        }
+
+        return { x, y, z, w };
+      }
+
+      function project4Dto2D(p, cx, cy, scale, d4 = 3.4, d3 = 4.5) {
+        const wClamped = clamp(p.w, -d4 + 0.65, d4 - 0.65);
+        const s4 = d4 / (d4 - wClamped);
+        const x3 = p.x * s4;
+        const y3 = p.y * s4;
+        const z3 = p.z * s4;
+
+        const zClamped = clamp(z3, -d3 + 0.7, d3 - 0.7);
+        const s3 = d3 / (d3 - zClamped);
+
+        return {
+          sx: cx + x3 * s3 * scale,
+          sy: cy - y3 * s3 * scale,
+          z: z3,
+          w: p.w,
+          depthScale: s3 * s4
+        };
+      }
+
+      /* ========================================================================
+         3. REGULAR 4D POLYTOPES (5-CELL, 8-CELL, 16-CELL, 24-CELL)
+         ======================================================================== */
+      function build5Cell(r = 1.12) {
+        const s5 = Math.sqrt(5);
+        const raw = [
+          [ 1,  1,  1, -1 / s5],
+          [ 1, -1, -1, -1 / s5],
+          [-1,  1, -1, -1 / s5],
+          [-1, -1,  1, -1 / s5],
+          [ 0,  0,  0,  4 / s5]
+        ];
+        const mag = Math.hypot(1, 1, 1, -1 / s5);
+        const verts = raw.map(c => v4((c[0] / mag) * r, (c[1] / mag) * r, (c[2] / mag) * r, (c[3] / mag) * r));
+        const edges = [];
+        for (let i = 0; i < 5; i++) {
+          for (let j = i + 1; j < 5; j++) edges.push([i, j]);
+        }
+        return { verts, edges };
+      }
+
+      function build8Cell(r = 0.72) {
+        const verts = [];
+        for (let i = 0; i < 16; i++) {
+          verts.push(v4(
+            (i & 1) ? r : -r,
+            (i & 2) ? r : -r,
+            (i & 4) ? r : -r,
+            (i & 8) ? r : -r
+          ));
+        }
+        const edges = [];
+        for (let i = 0; i < 16; i++) {
+          for (let b = 0; b < 4; b++) {
+            const j = i ^ (1 << b);
+            if (j > i) edges.push([i, j]);
+          }
+        }
+        return { verts, edges };
+      }
+
+      function build16Cell(r = 1.12) {
+        const verts = [
+          v4( r, 0, 0, 0), v4(-r, 0, 0, 0),
+          v4(0,  r, 0, 0), v4(0, -r, 0, 0),
+          v4(0, 0,  r, 0), v4(0, 0, -r, 0),
+          v4(0, 0, 0,  r), v4(0, 0, 0, -r)
+        ];
+        const edges = [];
+        for (let i = 0; i < 8; i++) {
+          for (let j = i + 1; j < 8; j++) {
+            if (Math.floor(i / 2) !== Math.floor(j / 2)) edges.push([i, j]);
+          }
+        }
+        return { verts, edges };
+      }
+
+      function build24Cell(r = 1.12) {
+        const verts = [];
+        const s = r / Math.SQRT2;
+        for (let i = 0; i < 4; i++) {
+          for (let j = i + 1; j < 4; j++) {
+            for (const s1 of [-1, 1]) {
+              for (const s2 of [-1, 1]) {
+                const c = [0, 0, 0, 0];
+                c[i] = s1 * s;
+                c[j] = s2 * s;
+                verts.push(v4(c[0], c[1], c[2], c[3]));
+              }
+            }
+          }
+        }
+        const edges = [];
+        const distSq = r * r;
+        for (let i = 0; i < verts.length; i++) {
+          for (let j = i + 1; j < verts.length; j++) {
+            const dx = verts[i].x - verts[j].x;
+            const dy = verts[i].y - verts[j].y;
+            const dz = verts[i].z - verts[j].z;
+            const dw = verts[i].w - verts[j].w;
+            if (Math.abs(dx * dx + dy * dy + dz * dz + dw * dw - distSq) < 0.025) {
+              edges.push([i, j]);
+            }
+          }
+        }
+        return { verts, edges };
+      }
+
+      const POLYTOPES = {
+        '5cell': build5Cell(1.12),
+        '8cell': build8Cell(0.72),
+        '16cell': build16Cell(1.12),
+        '24cell': build24Cell(1.12)
+      };
+
+      /* ========================================================================
+         4. 15 ESCALATING ASYMMETRICAL 4D LEVELS (NO 0.000 SHORTCUTS)
+         ======================================================================== */
+      const LEVELS = [
+        {
+          id: 1,
+          title: 'THE APERTURE',
+          polyKey: '8cell',
+          polyLabel: '8-CELL',
+          planes: ['xw'],
+          init: { xw: 0.340, yw: 0, zw: 0, xy: 0 },
+          target: { xw: -0.580 },
+          cam: { xz: 0.42, yz: 0.28 }
+        },
+        {
+          id: 2,
+          title: 'HYPER-WEDGE',
+          polyKey: '16cell',
+          polyLabel: '16-CELL',
+          planes: ['xw'],
+          init: { xw: -0.290, yw: 0, zw: 0, xy: 0 },
+          target: { xw: 0.675 },
+          cam: { xz: 0.38, yz: 0.36 }
+        },
+        {
+          id: 3,
+          title: 'KLEIN PASSAGE',
+          polyKey: '8cell',
+          polyLabel: '8-CELL',
+          planes: ['xw', 'yw'],
+          init: { xw: 0.240, yw: -0.310, zw: 0, xy: 0 },
+          target: { xw: -0.640, yw: 0.490 },
+          cam: { xz: 0.36, yz: 0.32 }
+        },
+        {
+          id: 4,
+          title: 'HOPF FIBRATION',
+          polyKey: '16cell',
+          polyLabel: '16-CELL',
+          planes: ['xw', 'yw'],
+          init: { xw: -0.220, yw: 0.260, zw: 0, xy: 0 },
+          target: { xw: 0.545, yw: -0.680 },
+          cam: { xz: 0.44, yz: 0.26 }
+        },
+        {
+          id: 5,
+          title: 'CLIFFORD TORUS',
+          polyKey: '8cell',
+          polyLabel: '8-CELL',
+          planes: ['xw', 'yw'],
+          init: { xw: 0.280, yw: 0.210, zw: 0, xy: 0 },
+          target: { xw: -0.740, yw: -0.435 },
+          cam: { xz: 0.40, yz: 0.38 }
+        },
+        {
+          id: 6,
+          title: 'PENTACHORON PHASE',
+          polyKey: '5cell',
+          polyLabel: '5-CELL',
+          planes: ['xw', 'yw'],
+          init: { xw: -0.190, yw: -0.240, zw: 0, xy: 0 },
+          target: { xw: 0.625, yw: 0.755 },
+          cam: { xz: 0.46, yz: 0.30 }
+        },
+        {
+          id: 7,
+          title: 'DUAL CELL RESONANCE',
+          polyKey: '16cell',
+          polyLabel: '16-CELL',
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: 0.220, yw: -0.200, zw: 0.240, xy: 0 },
+          target: { xw: -0.520, yw: 0.615, zw: -0.735 },
+          cam: { xz: 0.36, yz: 0.34 }
+        },
+        {
+          id: 8,
+          title: 'BORROMEAN 4-LINK',
+          polyKey: '8cell',
+          polyLabel: '8-CELL',
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: -0.210, yw: 0.190, zw: -0.250, xy: 0 },
+          target: { xw: 0.680, yw: -0.540, zw: 0.455 },
+          cam: { xz: 0.34, yz: 0.36 }
+        },
+        {
+          id: 9,
+          title: 'DUO-CYLINDER ECLIPSE',
+          polyKey: '24cell',
+          polyLabel: '24-CELL',
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: 0.180, yw: 0.220, zw: -0.200, xy: 0 },
+          target: { xw: -0.715, yw: -0.610, zw: 0.560 },
+          cam: { xz: 0.42, yz: 0.32 }
+        },
+        {
+          id: 10,
+          title: 'GRAND ANTIPRISM',
+          polyKey: '16cell',
+          polyLabel: '16-CELL',
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: -0.240, yw: -0.180, zw: 0.210, xy: 0 },
+          target: { xw: 0.595, yw: 0.670, zw: -0.585 },
+          cam: { xz: 0.45, yz: 0.28 }
+        },
+        {
+          id: 11,
+          title: 'TESSERACT VORTEX',
+          polyKey: '8cell',
+          polyLabel: '8-CELL',
+          planes: ['xw', 'yw', 'zw'],
+          init: { xw: 0.200, yw: -0.260, zw: 0.190, xy: 0 },
+          target: { xw: -0.665, yw: 0.730, zw: -0.490 },
+          cam: { xz: 0.38, yz: 0.34 }
+        },
+        {
+          id: 12,
+          title: 'PHASE SHEAR',
+          polyKey: '24cell',
+          polyLabel: '24-CELL',
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.16 },
+          init: { xw: 0.220, yw: -0.200, zw: 0.180, xy: -0.180 },
+          target: { xw: -0.560, yw: 0.640, zw: -0.690, xy: 0.475 },
+          cam: { xz: 0.36, yz: 0.40 }
+        },
+        {
+          id: 13,
+          title: 'ISOCLINIC LOCK',
+          polyKey: '8cell',
+          polyLabel: '8-CELL',
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.18 },
+          init: { xw: -0.170, yw: 0.220, zw: -0.210, xy: 0.200 },
+          target: { xw: 0.710, yw: -0.625, zw: 0.540, xy: -0.585 },
+          cam: { xz: 0.40, yz: 0.34 }
+        },
+        {
+          id: 14,
+          title: 'HYPER-SINGULARITY',
+          polyKey: '16cell',
+          polyLabel: '16-CELL',
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.20 },
+          init: { xw: 0.200, yw: 0.180, zw: -0.190, xy: -0.220 },
+          target: { xw: -0.695, yw: -0.740, zw: 0.630, xy: 0.515 },
+          cam: { xz: 0.38, yz: 0.30 }
+        },
+        {
+          id: 15,
+          title: 'THE 24-CELL OMEGA',
+          polyKey: '24cell',
+          polyLabel: '24-CELL',
+          planes: ['xw', 'yw', 'zw', 'xy'],
+          coupling: { from: 'zw', to: 'xw', ratio: 0.22 },
+          init: { xw: -0.180, yw: 0.200, zw: 0.220, xy: 0.180 },
+          target: { xw: 0.775, yw: -0.685, zw: -0.610, xy: -0.440 },
+          cam: { xz: 0.44, yz: 0.32 }
+        }
+      ];
+
+      /* ========================================================================
+         5. PROCEDURAL WEB AUDIO SYNTHESIZER & HAPTICS
+         ======================================================================== */
+      function pulseHaptic(pattern) {
+        try {
+          if (navigator && typeof navigator.vibrate === 'function') {
+            navigator.vibrate(pattern);
+          }
+        } catch (_) {}
+      }
+
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = true;
+          this.ready = false;
+          this.master = null;
+          this.lastTickKey = null;
+        }
+
+        unlock() {
+          if (this.ready) {
+            if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = this.enabled ? 0.22 : 0.0;
+            this.master.connect(this.ctx.destination);
+            this.ready = true;
+          } catch (_) {
+            this.ready = false;
+          }
+        }
+
+        setEnabled(flag) {
+          this.enabled = flag;
+          if (this.master && this.ctx) {
+            this.master.gain.setTargetAtTime(flag ? 0.22 : 0.0, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        playClick(freq = 640) {
+          pulseHaptic(6);
+          if (!this.ready || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+
+        playCalibrationTick(normVal, exactStep = false) {
+          const stepKey = Math.round(normVal * (exactStep ? 1000 : 40));
+          if (stepKey === this.lastTickKey) return;
+          this.lastTickKey = stepKey;
+          pulseHaptic(4);
+
+          if (!this.ready || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(exactStep ? 820 : 540, now);
+          gain.gain.setValueAtTime(0.025, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+          osc.connect(gain);
+          gain.connect(this.master);
+          osc.start(now);
+          osc.stop(now + 0.032);
+        }
+
+        playHintChime() {
+          pulseHaptic([12, 30, 14]);
+          if (!this.ready || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 783.99, 1046.50].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.045);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.045);
+            gain.gain.linearRampToValueAtTime(0.08, now + idx * 0.045 + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+            osc.connect(gain);
+            gain.connect(this.master);
+            osc.start(now + idx * 0.045);
+            osc.stop(now + 0.6);
+          });
+        }
+
+        playSolveChord() {
+          pulseHaptic([18, 35, 25, 35, 30]);
+          if (!this.ready || !this.enabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          [130.81, 196.00, 261.63, 329.63, 392.00, 523.25].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.035);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.035);
+            gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.035 + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+            osc.connect(gain);
+            gain.connect(this.master);
+            osc.start(now + idx * 0.035);
+            osc.stop(now + 1.9);
+          });
+        }
+      }
+
+      /* ========================================================================
+         6. DOM REFERENCES & PERSISTENT STATE
+         ======================================================================== */
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const sound = new SoundEngine();
+
+      const restoreHudBtn = document.getElementById('restoreHudBtn');
+      const levelBadgeEl = document.getElementById('levelBadge');
+      const progressPipsEl = document.getElementById('progressPips');
+      const hintBtn = document.getElementById('hintBtn');
+      const labBtn = document.getElementById('labBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const waveA = document.getElementById('waveA');
+      const waveB = document.getElementById('waveB');
+
+      const solveModalEl = document.getElementById('solveModal');
+      const solveModalTitleEl = document.getElementById('solveModalTitle');
+      const solveModalSubEl = document.getElementById('solveModalSub');
+      const nextLevelBtn = document.getElementById('nextLevelBtn');
+
+      const hintBannerEl = document.getElementById('hintBanner');
+      const labBarEl = document.getElementById('labBar');
+      const polyBtns = Array.from(labBarEl.querySelectorAll('[data-poly]'));
+      const autoSpinBtn = document.getElementById('autoSpinBtn');
+      const cleanViewBtn = document.getElementById('cleanViewBtn');
+
+      const planeBarEl = document.getElementById('planeBar');
+      const planeBtns = Array.from(planeBarEl.querySelectorAll('[data-plane]'));
+      const sensBtn = document.getElementById('sensBtn');
+      const sensDrawerEl = document.getElementById('sensDrawer');
+      const sensChips = Array.from(sensDrawerEl.querySelectorAll('.sens-chip'));
+      const sensSlider = document.getElementById('sensSlider');
+
+      const minusBtn = document.getElementById('minusBtn');
+      const plusBtn = document.getElementById('plusBtn');
+      const dragRailEl = document.getElementById('dragRail');
+      const railTicksEl = document.getElementById('railTicks');
+      const railThumbEl = document.getElementById('railThumb');
+      const thumbRingEl = document.getElementById('thumbRing');
+      const thumbCoreEl = document.getElementById('thumbCore');
+      const railReadoutEl = document.getElementById('railReadout');
+
+      // Populate scale ticks on drag rail
+      for (let i = 0; i <= 24; i++) {
+        const t = document.createElement('div');
+        t.className = 'rail-tick' + (i % 6 === 0 ? ' major' : '');
+        railTicksEl.appendChild(t);
+      }
+
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(PROGRESS_KEY);
+          if (!raw) return { levelIdx: 0, solved: [] };
+          const data = JSON.parse(raw);
+          return {
+            levelIdx: clamp(Number(data.levelIdx) || 0, 0, LEVELS.length - 1),
+            solved: Array.isArray(data.solved) ? data.solved : []
+          };
+        } catch (_) {
+          return { levelIdx: 0, solved: [] };
+        }
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+            levelIdx: state.levelIdx,
+            solved: Array.from(state.solvedSet)
+          }));
+        } catch (_) {}
+      }
+
+      function loadSensitivity() {
+        try {
+          const raw = localStorage.getItem(SENS_KEY);
+          if (raw === null) return 0.50;
+          const v = parseFloat(raw);
+          return Number.isFinite(v) ? clamp(v, 0.10, 2.00) : 0.50;
+        } catch (_) {
+          return 0.50;
+        }
+      }
+
+      function saveSensitivity(val) {
+        try {
+          localStorage.setItem(SENS_KEY, val.toFixed(2));
+        } catch (_) {}
+      }
+
+      const initProgress = loadProgress();
+
+      const state = {
+        levelIdx: initProgress.levelIdx,
+        solvedSet: new Set(initProgress.solved),
+        sensitivity: loadSensitivity(),
+        sensOpen: false,
+        labMode: false,
+        labPoly: '8cell',
+        autoSpin: false,
+        activePlane: 'xw',
+        rotNorm: { xw: 0, yw: 0, zw: 0, xy: 0 },
+        cam3D: { xz: 0.42, yz: 0.28 },
+        camVel: { xz: 0, yz: 0 },
+        proximity: 0,
+        hintPlane: null,
+        hintEndTime: 0,
+        holdSteadyTime: 0,
+        levelSolved: false,
+        width: window.innerWidth || 360,
+        height: window.innerHeight || 640,
+        dpr: Math.min(window.devicePixelRatio || 1, 2)
+      };
+
+      /* ========================================================================
+         7. UI SYNCHRONIZATION & LEVEL MANAGEMENT
+         ======================================================================== */
+      function renderProgressPips() {
+        progressPipsEl.innerHTML = '';
+        LEVELS.forEach((_, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'pip-btn' +
+            (idx === state.levelIdx ? ' active' : '') +
+            (state.solvedSet.has(idx) ? ' solved' : '');
+          btn.setAttribute('aria-label', `Level ${idx + 1}`);
+          btn.addEventListener('click', () => {
+            sound.unlock();
+            sound.playClick(580);
+            loadLevel(idx);
+          });
+          progressPipsEl.appendChild(btn);
+        });
+      }
+
+      function updateSensitivityUI() {
+        sensBtn.textContent = `SENS ${state.sensitivity.toFixed(2)}×`;
+        sensBtn.classList.toggle('active', state.sensOpen);
+        sensDrawerEl.classList.toggle('hidden', !state.sensOpen);
+        sensSlider.value = state.sensitivity.toFixed(2);
+        sensChips.forEach(chip => {
+          const cVal = parseFloat(chip.dataset.sens);
+          chip.classList.toggle('active', Math.abs(cVal - state.sensitivity) < 0.015);
+        });
+      }
+
+      function setSensitivity(val) {
+        state.sensitivity = clamp(Math.round(val * 20) / 20, 0.10, 2.00);
+        saveSensitivity(state.sensitivity);
+        updateSensitivityUI();
+      }
+
+      function updatePlanePills() {
+        const available = state.labMode ? ['xw', 'yw', 'zw', 'xy'] : LEVELS[state.levelIdx].planes;
+        if (!available.includes(state.activePlane)) {
+          state.activePlane = available[0];
+        }
+        planeBtns.forEach(btn => {
+          const p = btn.dataset.plane;
+          btn.classList.toggle('hidden', !available.includes(p));
+          btn.classList.toggle('active', p === state.activePlane);
+          btn.classList.toggle('hint-target', !state.labMode && state.hintPlane === p);
+        });
+      }
+
+      function updateRailReadout() {
+        const val = wrapNorm(state.rotNorm[state.activePlane]);
+        const pct = ((val + 1) / 2) * 100;
+        railThumbEl.style.left = `${pct}%`;
+
+        const sign = val >= 0 ? '+' : '';
+        railReadoutEl.textContent = `${sign}${val.toFixed(3)}`;
+
+        const p = state.labMode ? 0 : state.proximity;
+        const scale = 1.24 - p * 0.26;
+        thumbRingEl.style.transform = `scale(${scale.toFixed(3)})`;
+
+        if (p > 0.94) {
+          thumbRingEl.style.borderColor = 'var(--gold)';
+          thumbCoreEl.style.backgroundColor = 'var(--gold)';
+        } else {
+          thumbRingEl.style.borderColor = 'var(--cyan)';
+          thumbCoreEl.style.backgroundColor = 'var(--cyan)';
+        }
+      }
+
+      function clearHint() {
+        state.hintPlane = null;
+        state.hintEndTime = 0;
+        hintBtn.textContent = '◈ HINT';
+        hintBtn.classList.remove('counting');
+        hintBannerEl.classList.remove('visible');
+        updatePlanePills();
+      }
+
+      function triggerTacticalHint() {
+        if (state.labMode || state.levelSolved) return;
+        const lvl = LEVELS[state.levelIdx];
+        let worstPlane = lvl.planes[0];
+        let maxErr = -1;
+
+        lvl.planes.forEach(p => {
+          const tgt = lvl.target[p];
+          if (tgt !== undefined) {
+            const err = normDiff(state.rotNorm[p], tgt);
+            if (err > maxErr) {
+              maxErr = err;
+              worstPlane = p;
+            }
+          }
+        });
+
+        state.hintPlane = worstPlane;
+        state.hintEndTime = performance.now() + 8000;
+        state.activePlane = worstPlane;
+        hintBtn.classList.add('counting');
+        sound.playHintChime();
+        updatePlanePills();
+        updateRailReadout();
+      }
+
+      function refreshHintCountdown(now) {
+        if (!state.hintPlane || state.labMode || state.levelSolved) return;
+        const remainingMs = state.hintEndTime - now;
+        if (remainingMs <= 0) {
+          clearHint();
+          return;
+        }
+        const secs = Math.ceil(remainingMs / 1000);
+        hintBtn.textContent = `HINT ${secs}s`;
+
+        const lvl = LEVELS[state.levelIdx];
+        const tgt = lvl.target[state.hintPlane];
+        const signed = signedNormDiff(state.rotNorm[state.hintPlane], tgt);
+        if (Math.abs(signed) <= SOLVE_TOLERANCE) {
+          hintBannerEl.textContent = `${state.hintPlane.toUpperCase()} ◈ LOCKED`;
+        } else {
+          const arrow = signed > 0 ? '▶' : '◀';
+          hintBannerEl.textContent = `${state.hintPlane.toUpperCase()} ${arrow}`;
+        }
+        hintBannerEl.classList.add('visible');
+      }
+
+      function loadLevel(idx) {
+        state.levelIdx = idx;
+        saveProgress();
+        const lvl = LEVELS[idx];
+        const num = String(lvl.id).padStart(2, '0');
+        levelBadgeEl.textContent = `${num} // ${lvl.title} • ${lvl.polyLabel}`;
+        state.rotNorm = { ...lvl.init };
+        state.cam3D = { ...lvl.cam };
+        state.camVel = { xz: 0, yz: 0 };
+        state.activePlane = lvl.planes[0];
+        state.holdSteadyTime = 0;
+        state.levelSolved = false;
+        solveModalEl.classList.remove('visible');
+        solveModalEl.setAttribute('aria-hidden', 'true');
+        clearHint();
+        renderProgressPips();
+        updatePlanePills();
+        updateRailReadout();
+      }
+
+      function applyPlaneRotation(plane, normDelta) {
+        state.rotNorm[plane] = wrapNorm(state.rotNorm[plane] + normDelta);
+        if (!state.labMode) {
+          const lvl = LEVELS[state.levelIdx];
+          if (lvl.coupling && lvl.coupling.from === plane) {
+            const coupled = lvl.coupling.to;
+            state.rotNorm[coupled] = wrapNorm(state.rotNorm[coupled] + normDelta * lvl.coupling.ratio);
+          }
+        }
+      }
+
+      /* ========================================================================
+         8. INTERACTION HANDLERS (CANVAS 3D TILT, RELATIVE RAIL, 0.001 STEPPERS)
+         ======================================================================== */
+      let canvasDragging = false;
+      let lastCanvasPt = { x: 0, y: 0 };
+
+      canvas.addEventListener('pointerdown', e => {
+        sound.unlock();
+        canvasDragging = true;
+        lastCanvasPt = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!canvasDragging) return;
+        const dx = e.clientX - lastCanvasPt.x;
+        const dy = e.clientY - lastCanvasPt.y;
+        lastCanvasPt = { x: e.clientX, y: e.clientY };
+        state.cam3D.xz += dx * 0.0055;
+        state.cam3D.yz += dy * 0.0055;
+        state.camVel.xz = dx * 0.0018;
+        state.camVel.yz = dy * 0.0018;
+      });
+
+      function endCanvasDrag() {
+        canvasDragging = false;
+      }
+      canvas.addEventListener('pointerup', endCanvasDrag);
+      canvas.addEventListener('pointercancel', endCanvasDrag);
+
+      // Relative-Delta Drag Rail (Zero Jump, Zero Overshoot on Release)
+      let railDragging = false;
+      let railLastX = 0;
+
+      dragRailEl.addEventListener('pointerdown', e => {
+        if (state.levelSolved) return;
+        sound.unlock();
+        railDragging = true;
+        railLastX = e.clientX;
+        dragRailEl.setPointerCapture(e.pointerId);
+      });
+
+      dragRailEl.addEventListener('pointermove', e => {
+        if (!railDragging || state.levelSolved) return;
+        const rect = dragRailEl.getBoundingClientRect();
+        const width = Math.max(rect.width, 40);
+        const dx = e.clientX - railLastX;
+        railLastX = e.clientX;
+
+        const normDelta = (dx / width) * 2.0 * state.sensitivity;
+        applyPlaneRotation(state.activePlane, normDelta);
+        sound.playCalibrationTick(state.rotNorm[state.activePlane], false);
+        updateRailReadout();
+      });
+
+      function endRailDrag() {
+        railDragging = false;
+      }
+      dragRailEl.addEventListener('pointerup', endRailDrag);
+      dragRailEl.addEventListener('pointercancel', endRailDrag);
+
+      // Surgical 0.001 Micro-Nudge Steppers (- and +) with Press-and-Hold Repeat
+      function nudgeExact(stepDelta) {
+        if (state.levelSolved) return;
+        sound.unlock();
+        const quantized = Math.round(wrapNorm(state.rotNorm[state.activePlane]) * 1000) / 1000;
+        const target = wrapNorm(quantized + stepDelta);
+        const delta = signedNormDiff(state.rotNorm[state.activePlane], target);
+        applyPlaneRotation(state.activePlane, delta);
+        sound.playCalibrationTick(state.rotNorm[state.activePlane], true);
+        updateRailReadout();
+      }
+
+      function attachStepper(btn, stepDelta) {
+        let holdTimer = null;
+        let repeatTimer = null;
+
+        const stopRepeat = () => {
+          clearTimeout(holdTimer);
+          clearInterval(repeatTimer);
+          holdTimer = null;
+          repeatTimer = null;
+        };
+
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          nudgeExact(stepDelta);
+          stopRepeat();
+          holdTimer = setTimeout(() => {
+            repeatTimer = setInterval(() => nudgeExact(stepDelta), 60);
+          }, 320);
+        });
+
+        btn.addEventListener('pointerup', stopRepeat);
+        btn.addEventListener('pointercancel', stopRepeat);
+        btn.addEventListener('pointerleave', stopRepeat);
+      }
+
+      attachStepper(minusBtn, -0.001);
+      attachStepper(plusBtn, 0.001);
+
+      // Plane Selector Pills
+      planeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          sound.unlock();
+          sound.playClick(620);
+          state.activePlane = btn.dataset.plane;
+          updatePlanePills();
+          updateRailReadout();
+        });
+      });
+
+      // Sensitivity Controls
+      sensBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playClick(680);
+        state.sensOpen = !state.sensOpen;
+        updateSensitivityUI();
+      });
+
+      sensChips.forEach(chip => {
+        chip.addEventListener('click', () => {
+          sound.unlock();
+          sound.playClick(740);
+          setSensitivity(parseFloat(chip.dataset.sens));
+        });
+      });
+
+      sensSlider.addEventListener('input', () => {
+        sound.unlock();
+        setSensitivity(parseFloat(sensSlider.value));
+      });
+
+      // Adsterra SmartLink Monetization on "◈ HINT" (Synchronous window.open inside click)
+      hintBtn.addEventListener('click', () => {
+        sound.unlock();
+        window.open(ADSTERRA_SMARTLINK, '_blank', 'noopener,noreferrer');
+        triggerTacticalHint();
+      });
+
+      // AXIOM LAB Sandbox Controls
+      labBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playClick(660);
+        state.labMode = !state.labMode;
+        labBtn.classList.toggle('active', state.labMode);
+        labBarEl.classList.toggle('hidden', !state.labMode);
+        progressPipsEl.classList.toggle('hidden', state.labMode);
+        hintBtn.classList.toggle('hidden', state.labMode);
+        clearHint();
+
+        if (state.labMode) {
+          state.levelSolved = false;
+          solveModalEl.classList.remove('visible');
+          levelBadgeEl.textContent = `AXIOM LAB • ${state.labPoly.toUpperCase()}`;
+          state.rotNorm = { xw: 0.25, yw: -0.15, zw: 0.10, xy: 0 };
+          updatePlanePills();
+          updateRailReadout();
+        } else {
+          loadLevel(state.levelIdx);
+        }
+      });
+
+      polyBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          sound.unlock();
+          sound.playClick(700);
+          state.labPoly = btn.dataset.poly;
+          polyBtns.forEach(b => b.classList.toggle('active', b === btn));
+          levelBadgeEl.textContent = `AXIOM LAB • ${state.labPoly.toUpperCase()}`;
+        });
+      });
+
+      autoSpinBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playClick(640);
+        state.autoSpin = !state.autoSpin;
+        autoSpinBtn.classList.toggle('active', state.autoSpin);
+      });
+
+      cleanViewBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playClick(580);
+        document.body.classList.add('clean-view');
+      });
+
+      restoreHudBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playClick(640);
+        document.body.classList.remove('clean-view');
+      });
+
+      // Sound Toggle
+      soundBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.setEnabled(!sound.enabled);
+        waveA.style.opacity = sound.enabled ? '1' : '0.18';
+        waveB.style.opacity = sound.enabled ? '1' : '0.18';
+        if (sound.enabled) sound.playClick(720);
+      });
+
+      // Next Level Button
+      nextLevelBtn.addEventListener('click', () => {
+        sound.unlock();
+        sound.playClick(760);
+        loadLevel((state.levelIdx + 1) % LEVELS.length);
+      });
+
+      // Responsive Canvas Resize
+      function resizeCanvas() {
+        state.width = window.innerWidth || document.documentElement.clientWidth || 360;
+        state.height = window.innerHeight || document.documentElement.clientHeight || 640;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        canvas.style.width = `${state.width}px`;
+        canvas.style.height = `${state.height}px`;
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      /* ========================================================================
+         9. ALIGNMENT EVALUATION & 60FPS 4D WIREFRAME RENDER LOOP
+         ======================================================================== */
+      function computeAlignment(lvl, rotNorm) {
+        let sumSq = 0;
+        let allWithinTol = true;
+
+        for (let i = 0; i < lvl.planes.length; i++) {
+          const p = lvl.planes[i];
+          const tgt = lvl.target[p];
+          if (tgt !== undefined) {
+            const err = normDiff(rotNorm[p], tgt);
+            sumSq += err * err;
+            if (err > SOLVE_TOLERANCE) allWithinTol = false;
+          }
+        }
+        const rmsErr = Math.sqrt(sumSq / lvl.planes.length);
+        const proximity = clamp(1 - rmsErr / 0.85, 0, 1);
+        return { proximity, allWithinTol };
+      }
+
+      const COL_CYAN = [0, 240, 255];
+      const COL_VIOLET = [155, 93, 229];
+      const COL_GOLD = [255, 209, 102];
+      const COL_EMERALD = [6, 214, 160];
+
+      let lastFrame = performance.now();
+
+      function frame(now) {
+        const dt = Math.min((now - lastFrame) / 1000, 0.05);
+        lastFrame = now;
+
+        const lvl = LEVELS[state.levelIdx];
+
+        // Camera inertia & gentle idle drift
+        const camDamp = Math.pow(0.04, dt);
+        state.cam3D.xz += state.camVel.xz * dt * 16;
+        state.cam3D.yz += state.camVel.yz * dt * 16;
+        state.camVel.xz *= camDamp;
+        state.camVel.yz *= camDamp;
+
+        if (!canvasDragging) {
+          state.cam3D.xz += dt * 0.055;
+        }
+
+        if (state.labMode) {
+          if (state.autoSpin && !railDragging) {
+            state.rotNorm.xw = wrapNorm(state.rotNorm.xw + dt * 0.16);
+            state.rotNorm.zw = wrapNorm(state.rotNorm.zw + dt * 0.11);
+            updateRailReadout();
+          }
+          state.proximity = 0.25;
+        } else if (!state.levelSolved) {
+          // Subtle magnetic snap when released inside MAGNET_RADIUS
+          if (!railDragging) {
+            lvl.planes.forEach(p => {
+              const tgt = lvl.target[p];
+              if (tgt !== undefined) {
+                const err = normDiff(state.rotNorm[p], tgt);
+                if (err < MAGNET_RADIUS && err > 0.0004) {
+                  state.rotNorm[p] = lerpNorm(state.rotNorm[p], tgt, Math.min(1, dt * 5.0));
+                }
+              }
+            });
+          }
+
+          const { proximity, allWithinTol } = computeAlignment(lvl, state.rotNorm);
+          state.proximity = proximity;
+          refreshHintCountdown(now);
+          updateRailReadout();
+
+          if (allWithinTol && !railDragging) {
+            state.holdSteadyTime += dt;
+            if (state.holdSteadyTime >= 0.30) {
+              state.levelSolved = true;
+              state.solvedSet.add(state.levelIdx);
+              saveProgress();
+              clearHint();
+              renderProgressPips();
+              sound.playSolveChord();
+
+              const num = String(lvl.id).padStart(2, '0');
+              solveModalTitleEl.textContent = `${num} // ${lvl.title}`;
+              solveModalSubEl.textContent = lvl.id === LEVELS.length
+                ? 'All 15 4D manifolds aligned. Singularity mastered.'
+                : `${lvl.polyLabel} locked across ${lvl.planes.length} hyper-plane${lvl.planes.length > 1 ? 's' : ''}.`;
+              nextLevelBtn.textContent = lvl.id === LEVELS.length ? 'REPLAY FROM 01 ▶' : 'NEXT MANIFOLD ▶';
+              solveModalEl.classList.add('visible');
+              solveModalEl.setAttribute('aria-hidden', 'false');
+            }
+          } else {
+            state.holdSteadyTime = Math.max(0, state.holdSteadyTime - dt * 2.5);
+          }
+        } else {
+          state.proximity = 1.0;
+        }
+
+        // Render Obsidian Background & Radial Resonance Glow
+        ctx.save();
+        ctx.scale(state.dpr, state.dpr);
+
+        const cx = state.width * 0.5;
+        const cy = state.height * 0.48;
+        const maxR = Math.hypot(state.width, state.height) * 0.65;
+
+        const bg = ctx.createRadialGradient(cx, cy, maxR * 0.04, cx, cy, maxR);
+        bg.addColorStop(0, '#0b0e18');
+        bg.addColorStop(1, '#05060a');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, state.width, state.height);
+
+        if (!state.labMode && state.proximity > 0.68) {
+          const glowStrength = Math.pow((state.proximity - 0.68) / 0.32, 2) * 0.16;
+          const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(state.width, state.height) * 0.38);
+          halo.addColorStop(0, mixRGB(COL_GOLD, COL_EMERALD, Math.max(0, (state.proximity - 0.88) * 8), glowStrength));
+          halo.addColorStop(1, 'rgba(5, 6, 10, 0)');
+          ctx.fillStyle = halo;
+          ctx.fillRect(0, 0, state.width, state.height);
+        }
+
+        const scale = Math.min(state.width, state.height) * 0.255;
+        const poly = state.labMode ? POLYTOPES[state.labPoly] : POLYTOPES[lvl.polyKey];
+        const drawQueue = [];
+
+        // 1. Dashed Target Silhouette (Puzzle Mode Only)
+        if (!state.labMode) {
+          const targetNorm = {
+            xw: lvl.target.xw !== undefined ? lvl.target.xw : 0,
+            yw: lvl.target.yw !== undefined ? lvl.target.yw : 0,
+            zw: lvl.target.zw !== undefined ? lvl.target.zw : 0,
+            xy: lvl.target.xy !== undefined ? lvl.target.xy : 0
+          };
+          const tProj = poly.verts.map(v => {
+            const p4 = rotate4D(v, targetNorm, state.cam3D);
+            return project4Dto2D(p4, cx, cy, scale);
+          });
+
+          poly.edges.forEach(([a, b]) => {
+            const va = tProj[a], vb = tProj[b];
+            drawQueue.push({
+              kind: 'target-edge',
+              z: (va.z + vb.z) * 0.5 - 0.04,
+              a: va,
+              b: vb,
+              alpha: 0.30 + state.proximity * 0.45
+            });
+          });
+        }
+
+        // 2. Solid Glowing Player 4D Polytope
+        const pProj = poly.verts.map(v => {
+          const p4 = rotate4D(v, state.rotNorm, state.cam3D);
+          return project4Dto2D(p4, cx, cy, scale);
+        });
+
+        poly.edges.forEach(([a, b]) => {
+          const va = pProj[a], vb = pProj[b];
+          drawQueue.push({
+            kind: 'player-edge',
+            z: (va.z + vb.z) * 0.5,
+            w: (va.w + vb.w) * 0.5,
+            a: va,
+            b: vb
+          });
+        });
+
+        pProj.forEach(pt => {
+          drawQueue.push({
+            kind: 'player-node',
+            z: pt.z + 0.02,
+            w: pt.w,
+            p: pt
+          });
+        });
+
+        // Painter's Depth Sort (Back-to-Front)
+        drawQueue.sort((a, b) => a.z - b.z);
+
+        const resonanceT = state.labMode ? 0 : clamp((state.proximity - 0.72) / 0.28, 0, 1);
+        const emeraldT = state.labMode ? 0 : clamp((state.proximity - 0.94) / 0.06, 0, 1);
+
+        for (let i = 0; i < drawQueue.length; i++) {
+          const item = drawQueue[i];
+
+          if (item.kind === 'target-edge') {
+            ctx.beginPath();
+            ctx.setLineDash([4, 5]);
+            ctx.moveTo(item.a.sx, item.a.sy);
+            ctx.lineTo(item.b.sx, item.b.sy);
+            ctx.lineWidth = 1.15;
+            ctx.strokeStyle = mixRGB(COL_GOLD, COL_EMERALD, emeraldT, item.alpha);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else if (item.kind === 'player-edge') {
+            const wNorm = clamp((item.w + 1.2) / 2.4, 0, 1);
+            const baseCol = [
+              lerp(COL_VIOLET[0], COL_CYAN[0], wNorm),
+              lerp(COL_VIOLET[1], COL_CYAN[1], wNorm),
+              lerp(COL_VIOLET[2], COL_CYAN[2], wNorm)
+            ];
+            const resCol = [
+              lerp(COL_GOLD[0], COL_EMERALD[0], emeraldT),
+              lerp(COL_GOLD[1], COL_EMERALD[1], emeraldT),
+              lerp(COL_GOLD[2], COL_EMERALD[2], emeraldT)
+            ];
+
+            ctx.beginPath();
+            ctx.moveTo(item.a.sx, item.a.sy);
+            ctx.lineTo(item.b.sx, item.b.sy);
+            ctx.lineWidth = 1.15 + wNorm * 0.65;
+            ctx.strokeStyle = mixRGB(baseCol, resCol, resonanceT, 0.52 + wNorm * 0.42);
+            ctx.stroke();
+          } else if (item.kind === 'player-node') {
+            const wNorm = clamp((item.w + 1.2) / 2.4, 0, 1);
+            const r = Math.max(2.1, (2.6 + wNorm * 1.6) * item.p.depthScale);
+            const nodeCol = resonanceT > 0.5
+              ? mixRGB(COL_GOLD, COL_EMERALD, emeraldT, 0.95)
+              : mixRGB(COL_VIOLET, COL_CYAN, wNorm, 0.92);
+
+            if (resonanceT > 0.25 || wNorm > 0.65) {
+              ctx.beginPath();
+              ctx.arc(item.p.sx, item.p.sy, r * 2.1, 0, TAU);
+              ctx.fillStyle = resonanceT > 0.5
+                ? mixRGB(COL_GOLD, COL_EMERALD, emeraldT, 0.18)
+                : mixRGB(COL_CYAN, COL_CYAN, 0, 0.14);
+              ctx.fill();
+            }
+
+            ctx.beginPath();
+            ctx.arc(item.p.sx, item.p.sy, r, 0, TAU);
+            ctx.fillStyle = nodeCol;
+            ctx.fill();
+          }
+        }
+
+        ctx.restore();
+        requestAnimationFrame(frame);
+      }
+
+      // Initialize Application Cleanly
+      resizeCanvas();
+      updateSensitivityUI();
+      loadLevel(state.levelIdx);
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
