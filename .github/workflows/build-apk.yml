@@ -30,17 +30,71 @@ jobs:
       - name: Generate 512x512 App Icon & Scaffold Android Project
         run: |
           python3 - << 'EOF'
-          import os, shutil
-          from PIL import Image, ImageDraw
+          import os, shutil, struct, zlib, math
 
-          # 1. Create 512x512 4D Tesseract App Icon
-          size = 512
-          img = Image.new("RGBA", (size, size), (4, 6, 11, 255))
-          draw = ImageDraw.Draw(img)
+          # 1. Pure-Python 512x512 4D Tesseract App Icon (zero external dependencies)
+          W, H = 512, 512
+          buf = bytearray(W * H * 4)
 
-          for r in range(240, 40, -8):
-              alpha = int(18 * (1 - r / 240))
-              draw.ellipse([256 - r, 256 - r, 256 + r, 256 + r], fill=(0, 240, 255, alpha))
+          for y in range(H):
+              dy = y - 256.0
+              row_off = y * W * 4
+              for x in range(W):
+                  dx = x - 256.0
+                  dist = math.hypot(dx, dy)
+                  glow = max(0.0, 1.0 - dist / 245.0)
+                  glow2 = glow * glow
+                  idx = row_off + x * 4
+                  buf[idx]     = min(255, int(4 + 14 * glow2))
+                  buf[idx + 1] = min(255, int(6 + 38 * glow2))
+                  buf[idx + 2] = min(255, int(11 + 52 * glow2))
+                  buf[idx + 3] = 255
+
+          def blend_px(x, y, r, g, b, a):
+              if 0 <= x < W and 0 <= y < H and a > 0:
+                  idx = (y * W + x) * 4
+                  alpha = a / 255.0
+                  inv = 1.0 - alpha
+                  buf[idx]     = int(r * alpha + buf[idx] * inv)
+                  buf[idx + 1] = int(g * alpha + buf[idx + 1] * inv)
+                  buf[idx + 2] = int(b * alpha + buf[idx + 2] * inv)
+                  buf[idx + 3] = 255
+
+          def draw_line(x0, y0, x1, y1, color, width):
+              r, g, b, a = color
+              half = width * 0.5
+              pad = int(half + 3)
+              min_x = max(0, int(min(x0, x1)) - pad)
+              max_x = min(W - 1, int(max(x0, x1)) + pad)
+              min_y = max(0, int(min(y0, y1)) - pad)
+              max_y = min(H - 1, int(max(y0, y1)) + pad)
+              vx, vy = x1 - x0, y1 - y0
+              seg_len2 = vx * vx + vy * vy
+              if seg_len2 == 0:
+                  return
+              for y in range(min_y, max_y + 1):
+                  for x in range(min_x, max_x + 1):
+                      t = ((x - x0) * vx + (y - y0) * vy) / seg_len2
+                      if t < 0.0:
+                          t = 0.0
+                      elif t > 1.0:
+                          t = 1.0
+                      px = x0 + t * vx
+                      py = y0 + t * vy
+                      d = math.hypot(x - px, y - py)
+                      if d <= half + 1.0:
+                          cov = 1.0 if d <= half else max(0.0, 1.0 - (d - half))
+                          blend_px(x, y, r, g, b, a * cov)
+
+          def draw_circle(cx, cy, rad, color):
+              r, g, b, a = color
+              pad = int(rad + 3)
+              for y in range(max(0, int(cy - pad)), min(H, int(cy + pad + 1))):
+                  for x in range(max(0, int(cx - pad)), min(W, int(cx + pad + 1))):
+                      d = math.hypot(x - cx, y - cy)
+                      if d <= rad + 1.0:
+                          cov = 1.0 if d <= rad else max(0.0, 1.0 - (d - rad))
+                          blend_px(x, y, r, g, b, a * cov)
 
           outer = [(136, 136), (376, 136), (376, 376), (136, 376)]
           inner = [(196, 196), (316, 196), (316, 316), (196, 316)]
@@ -49,18 +103,35 @@ jobs:
 
           for i in range(4):
               j = (i + 1) % 4
-              draw.line([outer[i], outer[j]], fill=(0, 240, 255, 255), width=8)
-              draw.line([inner[i], inner[j]], fill=(255, 42, 133, 255), width=7)
-              draw.line([outer[i], inner[i]], fill=(120, 220, 255, 220), width=5)
-              draw.line([skew_outer[i], skew_outer[j]], fill=(0, 240, 255, 110), width=4)
-              draw.line([skew_outer[i], skew_inner[i]], fill=(255, 42, 133, 120), width=4)
+              draw_line(*skew_outer[i], *skew_outer[j], (0, 240, 255, 110), 4.0)
+              draw_line(*skew_outer[i], *skew_inner[i], (255, 42, 133, 120), 4.0)
+              draw_line(*outer[i], *outer[j], (0, 240, 255, 255), 8.0)
+              draw_line(*inner[i], *inner[j], (255, 42, 133, 255), 7.0)
+              draw_line(*outer[i], *inner[i], (120, 220, 255, 225), 5.0)
 
           for pt in outer + inner:
-              draw.ellipse([pt[0]-9, pt[1]-9, pt[0]+9, pt[1]+9], fill=(234, 246, 255, 255))
+              draw_circle(pt[0], pt[1], 9.0, (234, 246, 255, 255))
+
+          def chunk(tag, data):
+              return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+
+          raw_rows = bytearray()
+          stride = W * 4
+          for y in range(H):
+              raw_rows.append(0)
+              raw_rows.extend(buf[y * stride:(y + 1) * stride])
+
+          png_bytes = (
+              b"\x89PNG\r\n\x1a\n"
+              + chunk(b"IHDR", struct.pack("!IIBBBBB", W, H, 8, 6, 0, 0, 0))
+              + chunk(b"IDAT", zlib.compress(bytes(raw_rows), 6))
+              + chunk(b"IEND", b"")
+          )
 
           os.makedirs("release-assets", exist_ok=True)
           icon_path = "release-assets/AXIOM-W-icon-512.png"
-          img.save(icon_path)
+          with open(icon_path, "wb") as f:
+              f.write(png_bytes)
 
           # 2. Scaffold native offline Android WebView project
           base = "android-app"
