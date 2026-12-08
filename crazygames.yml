@@ -1,0 +1,473 @@
+name: Build CrazyGames Package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - '.github/workflows/crazygames.yml'
+
+jobs:
+  build-crazygames:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Generate CrazyGames ZIP & 1280x720 Cover
+        run: |
+          python3 - << 'EOF'
+          import os, zipfile, struct, zlib, math
+
+          crazygames_html = """<!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+            <title>AXIOM // W — 4D SO(4) Spatial Puzzle</title>
+            <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+            <style>
+              :root {
+                --bg: #04060b;
+                --panel: rgba(10, 15, 26, 0.88);
+                --border: rgba(0, 240, 255, 0.22);
+                --cyan: #00f0ff;
+                --magenta: #ff2a85;
+                --gold: #ffd166;
+                --green: #00f59b;
+                --text: #eaf6ff;
+                --muted: #7a92b0;
+              }
+              * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+              html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; touch-action: none; }
+              #app { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; background: radial-gradient(circle at 50% 42%, #0b1426 0%, #04060b 75%); }
+              .hud-top { position: relative; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: max(10px, env(safe-area-inset-top)) 12px 8px; background: linear-gradient(180deg, rgba(4, 6, 11, 0.94) 0%, rgba(4, 6, 11, 0) 100%); }
+              .brand-group { display: flex; align-items: center; gap: 8px; }
+              .brand { font-weight: 800; font-size: 14px; letter-spacing: 0.16em; color: var(--cyan); text-shadow: 0 0 12px rgba(0, 240, 255, 0.45); white-space: nowrap; }
+              .pill-btn { background: var(--panel); border: 1px solid var(--border); color: var(--text); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 6px 10px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: border-color 0.15s, transform 0.1s, background 0.15s; white-space: nowrap; }
+              .pill-btn:active { transform: scale(0.96); }
+              .pill-btn.accent { border-color: rgba(255, 209, 102, 0.45); color: var(--gold); }
+              .pill-btn.active-mode { border-color: var(--magenta); color: var(--magenta); background: rgba(255, 42, 133, 0.12); }
+              .hud-actions { display: flex; align-items: center; gap: 6px; }
+              .telemetry { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 14px; pointer-events: none; }
+              .sync-row { width: 100%; max-width: 440px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); }
+              .sync-val { color: var(--cyan); font-variant-numeric: tabular-nums; }
+              .sync-bar-bg { width: 100%; max-width: 440px; height: 4px; background: rgba(255, 255, 255, 0.08); border-radius: 99px; overflow: hidden; }
+              .sync-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--magenta), var(--cyan), var(--green)); transition: width 0.08s linear; }
+              .banner-msg { min-height: 18px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--gold); text-align: center; text-transform: uppercase; }
+              #viewport-wrap { position: relative; flex: 1; width: 100%; min-height: 180px; display: flex; align-items: center; justify-content: center; }
+              canvas { display: block; width: 100%; height: 100%; }
+              .controls-panel { position: relative; z-index: 10; width: 100%; max-width: 500px; margin: 0 auto; padding: 8px 12px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 7px; background: linear-gradient(0deg, rgba(4, 6, 11, 0.96) 65%, rgba(4, 6, 11, 0) 100%); }
+              .sens-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 9px; padding: 5px 10px; font-size: 11px; }
+              .sens-label { font-weight: 700; letter-spacing: 0.08em; color: var(--muted); min-width: 78px; }
+              .sens-label span { color: var(--cyan); font-variant-numeric: tabular-nums; }
+              .sens-slider { flex: 1; accent-color: var(--cyan); height: 4px; cursor: pointer; }
+              .axis-row { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; gap: 6px; }
+              .step-btn { height: 38px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel); color: var(--cyan); font-size: 18px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+              .step-btn:active { background: rgba(0, 240, 255, 0.18); transform: scale(0.95); }
+              .drag-rail { position: relative; height: 38px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel); display: flex; align-items: center; justify-content: space-between; padding: 0 12px; cursor: ew-resize; overflow: hidden; }
+              .drag-rail.hint-highlight { border-color: var(--gold); box-shadow: 0 0 14px rgba(255, 209, 102, 0.28); }
+              .drag-rail.aligned { border-color: rgba(0, 245, 155, 0.55); }
+              .rail-plane { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: var(--text); }
+              .rail-hint { font-size: 11px; font-weight: 800; color: var(--gold); letter-spacing: 0.06em; }
+              .rail-angle { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--cyan); }
+              .drag-rail.aligned .rail-angle { color: var(--green); }
+              .modal-backdrop { position: fixed; inset: 0; z-index: 50; background: rgba(4, 6, 11, 0.88); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; }
+              .modal-backdrop.open { display: flex; }
+              .modal-card { width: 100%; max-width: 380px; background: #0b111e; border: 1px solid var(--border); border-radius: 16px; padding: 20px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75); }
+              .modal-title { font-size: 18px; font-weight: 800; letter-spacing: 0.14em; color: var(--cyan); margin-bottom: 6px; }
+              .modal-sub { font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+              .level-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+              .lvl-cell { padding: 10px 0; border-radius: 8px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.03); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; }
+              .lvl-cell.done { border-color: rgba(0, 245, 155, 0.45); color: var(--green); }
+              .lvl-cell.current { border-color: var(--cyan); background: rgba(0, 240, 255, 0.15); color: var(--cyan); }
+              .primary-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; background: linear-gradient(90deg, #00c8ff, #00f0ff); color: #04060b; font-size: 13px; font-weight: 800; letter-spacing: 0.12em; cursor: pointer; }
+            </style>
+          </head>
+          <body>
+            <div id="app">
+              <header class="hud-top">
+                <div class="brand-group">
+                  <div class="brand">AXIOM // W</div>
+                  <button class="pill-btn" id="btn-levels" title="Select Level">LVL <span id="lvl-num">01</span>/15</button>
+                </div>
+                <div class="hud-actions">
+                  <button class="pill-btn accent" id="btn-hint" title="Watch Ad for Hint">◈ HINT</button>
+                  <button class="pill-btn" id="btn-lab" title="4D Sandbox Mode">LAB</button>
+                  <button class="pill-btn" id="btn-mute" title="Mute / Unmute Audio">🔊</button>
+                </div>
+              </header>
+              <div class="telemetry">
+                <div class="sync-row">
+                  <span id="mode-label">MANIFOLD ALIGNMENT</span>
+                  <span class="sync-val" id="sync-pct">0.0%</span>
+                </div>
+                <div class="sync-bar-bg"><div class="sync-bar-fill" id="sync-fill"></div></div>
+                <div class="banner-msg" id="banner-msg">DRAG RAILS TO ALIGN CYAN TESSERACT WITH TARGET</div>
+              </div>
+              <div id="viewport-wrap"><canvas id="canvas"></canvas></div>
+              <section class="controls-panel" id="controls-panel">
+                <div class="sens-bar">
+                  <div class="sens-label">SENS <span id="sens-val">0.50×</span></div>
+                  <input type="range" id="sens-slider" class="sens-slider" min="0.10" max="2.00" step="0.05" value="0.50" />
+                  <button class="pill-btn" id="btn-reset" style="padding: 3px 8px; font-size: 10px;">RESET</button>
+                </div>
+                <div id="rails-container"></div>
+              </section>
+            </div>
+            <div class="modal-backdrop" id="win-modal">
+              <div class="modal-card">
+                <div class="modal-title" id="win-title">MANIFOLD LOCKED</div>
+                <div class="modal-sub" id="win-sub">4D rotation vector synchronized within 0.014 rad tolerance.</div>
+                <button class="primary-btn" id="btn-next-lvl">NEXT DIMENSION →</button>
+              </div>
+            </div>
+            <div class="modal-backdrop" id="levels-modal">
+              <div class="modal-card">
+                <div class="modal-title">SELECT SECTOR</div>
+                <div class="modal-sub">15 Escalating SO(4) 4D Rotation Challenges</div>
+                <div class="level-grid" id="level-grid"></div>
+                <button class="pill-btn" id="btn-close-levels" style="width:100%; justify-content:center; padding:10px;">RESUME</button>
+              </div>
+            </div>
+            <script>
+              (function () {
+                "use strict";
+                const store = {
+                  get(k, fallback) { try { const v = localStorage.getItem(k); return v !== null ? JSON.parse(v) : fallback; } catch (_) { return fallback; } },
+                  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+                };
+                const cg = {
+                  ready: false, playing: false,
+                  async init() {
+                    try { if (window.CrazyGames && window.CrazyGames.SDK) { await window.CrazyGames.SDK.init(); this.ready = true; this.loadingStop(); } } catch (_) {}
+                  },
+                  loadingStart() { try { if (this.ready) window.CrazyGames.SDK.game.loadingStart(); } catch (_) {} },
+                  loadingStop() { try { if (this.ready) window.CrazyGames.SDK.game.loadingStop(); } catch (_) {} },
+                  gameplayStart() { if (this.playing) return; this.playing = true; try { if (this.ready) window.CrazyGames.SDK.game.gameplayStart(); } catch (_) {} },
+                  gameplayStop() { if (!this.playing) return; this.playing = false; try { if (this.ready) window.CrazyGames.SDK.game.gameplayStop(); } catch (_) {} },
+                  happytime() { try { if (this.ready) window.CrazyGames.SDK.game.happytime(); } catch (_) {} },
+                  requestAd(type, onRewardOrDone) {
+                    if (!this.ready || !window.CrazyGames?.SDK?.ad) { if (onRewardOrDone) onRewardOrDone(true, "offline"); return; }
+                    const wasPlaying = this.playing; this.gameplayStop(); audio.setAdMute(true);
+                    window.CrazyGames.SDK.ad.requestAd(type, {
+                      adStarted: () => { audio.setAdMute(true); },
+                      adFinished: () => { audio.setAdMute(false); if (wasPlaying) this.gameplayStart(); if (onRewardOrDone) onRewardOrDone(true, "finished"); },
+                      adError: (err) => { audio.setAdMute(false); if (wasPlaying) this.gameplayStart(); if (onRewardOrDone) onRewardOrDone(false, err?.reason || "unfilled"); }
+                    });
+                  }
+                };
+                const audio = {
+                  ctx: null, userMuted: store.get("axiom_w_muted", false), adMuted: false, lastTick: 0,
+                  ensure() {
+                    if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+                    if (this.ctx && this.ctx.state === "suspended" && !this.isMuted()) this.ctx.resume().catch(() => {});
+                  },
+                  isMuted() { return this.userMuted || this.adMuted; },
+                  setUserMute(m) { this.userMuted = m; store.set("axiom_w_muted", m); updateMuteUI(); },
+                  setAdMute(m) { this.adMuted = m; if (this.ctx) { if (m) this.ctx.suspend().catch(() => {}); else if (!this.userMuted) this.ctx.resume().catch(() => {}); } },
+                  tick(syncRatio) {
+                    if (this.isMuted()) return;
+                    const now = performance.now(); if (now - this.lastTick < 42) return; this.lastTick = now; this.ensure(); if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                    osc.type = "sine"; osc.frequency.value = 220 + syncRatio * 440;
+                    gain.gain.setValueAtTime(0.025, this.ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.045);
+                    osc.connect(gain); gain.connect(this.ctx.destination); osc.start(); osc.stop(this.ctx.currentTime + 0.05);
+                  },
+                  lockChime() {
+                    if (this.isMuted()) return; this.ensure(); if (!this.ctx) return;
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                      const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+                      osc.type = "triangle"; const t = this.ctx.currentTime + i * 0.065;
+                      osc.frequency.setValueAtTime(freq, t); gain.gain.setValueAtTime(0.07, t); gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+                      osc.connect(gain); gain.connect(this.ctx.destination); osc.start(t); osc.stop(t + 0.36);
+                    });
+                  }
+                };
+                const VERTICES_4D = [];
+                for (let i = 0; i < 16; i++) VERTICES_4D.push([(i & 1) ? 1 : -1, (i & 2) ? 1 : -1, (i & 4) ? 1 : -1, (i & 8) ? 1 : -1]);
+                const EDGES_4D = [];
+                for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (i < j) EDGES_4D.push([i, j]); }
+                function rotate4D(v, angles) {
+                  let [x, y, z, w] = v;
+                  if (angles.XW) { const c = Math.cos(angles.XW), s = Math.sin(angles.XW), nx = x * c - w * s, nw = x * s + w * c; x = nx; w = nw; }
+                  if (angles.YW) { const c = Math.cos(angles.YW), s = Math.sin(angles.YW), ny = y * c - w * s, nw = y * s + w * c; y = ny; w = nw; }
+                  if (angles.ZW) { const c = Math.cos(angles.ZW), s = Math.sin(angles.ZW), nz = z * c - w * s, nw = z * s + w * c; z = nz; w = nw; }
+                  if (angles.XY) { const c = Math.cos(angles.XY), s = Math.sin(angles.XY), nx = x * c - y * s, ny = x * s + y * c; x = nx; y = ny; }
+                  const tiltY = 0.42, tiltX = 0.28, cy = Math.cos(tiltY), sy = Math.sin(tiltY), tx = x * cy + z * sy, tz = -x * sy + z * cy; x = tx; z = tz;
+                  const cx = Math.cos(tiltX), sx = Math.sin(tiltX), ty = y * cx - z * sx, tz2 = y * sx + z * cx; y = ty; z = tz2;
+                  return [x, y, z, w];
+                }
+                function project4Dto2D(v4, cx, cy, scale) {
+                  const [x, y, z, w] = v4, f4 = 1 / (3.15 - w), x3 = x * f4 * 1.95, y3 = y * f4 * 1.95, z3 = z * f4 * 1.95, f3 = 1 / (4.2 - z3);
+                  return { sx: cx + x3 * f3 * scale * 2.55, sy: cy + y3 * f3 * scale * 2.55, w: w };
+                }
+                const LEVELS = [
+                  { planes: ["XW"], target: { XW: 0.74 }, couple: 0 },
+                  { planes: ["XW"], target: { XW: -1.18 }, couple: 0 },
+                  { planes: ["XW", "YW"], target: { XW: 0.62, YW: -0.84 }, couple: 0 },
+                  { planes: ["XW", "YW"], target: { XW: -1.05, YW: 0.92 }, couple: 0 },
+                  { planes: ["XW", "YW"], target: { XW: 1.34, YW: 0.77 }, couple: 0 },
+                  { planes: ["XW", "YW", "ZW"], target: { XW: 0.58, YW: -0.71, ZW: 0.89 }, couple: 0 },
+                  { planes: ["XW", "YW", "ZW"], target: { XW: -0.94, YW: 0.63, ZW: -1.12 }, couple: 0 },
+                  { planes: ["XW", "YW", "ZW"], target: { XW: 1.21, YW: -1.08, ZW: 0.47 }, couple: 0 },
+                  { planes: ["XW", "YW", "ZW"], target: { XW: -0.66, YW: -1.27, ZW: 0.96 }, couple: 0 },
+                  { planes: ["XW", "YW", "ZW"], target: { XW: 1.42, YW: 0.83, ZW: -0.79 }, couple: 0 },
+                  { planes: ["XW", "YW", "ZW"], target: { XW: -1.31, YW: -0.54, ZW: -1.19 }, couple: 0 },
+                  { planes: ["XW", "YW", "ZW", "XY"], target: { XW: 0.72, YW: -0.65, ZW: 0.81, XY: 0.54 }, couple: 0.12 },
+                  { planes: ["XW", "YW", "ZW", "XY"], target: { XW: -0.98, YW: 0.88, ZW: -0.61, XY: -0.77 }, couple: 0.15 },
+                  { planes: ["XW", "YW", "ZW", "XY"], target: { XW: 1.15, YW: -1.04, ZW: 0.93, XY: 0.68 }, couple: 0.18 },
+                  { planes: ["XW", "YW", "ZW", "XY"], target: { XW: -1.24, YW: 1.17, ZW: -1.09, XY: -0.91 }, couple: 0.22 }
+                ];
+                let currentLevel = store.get("axiom_w_lvl", 0); if (currentLevel < 0 || currentLevel >= LEVELS.length) currentLevel = 0;
+                let completedLevels = new Set(store.get("axiom_w_done", []));
+                let labMode = false, sensitivity = store.get("axiom_w_sens", 0.50), playerAngles = { XW: 0, YW: 0, ZW: 0, XY: 0 }, locked = false, lockTimer = 0, hintUntil = 0;
+                const TOLERANCE = 0.014, ALL_PLANES = ["XW", "YW", "ZW", "XY"];
+                const canvas = document.getElementById("canvas"), ctx = canvas.getContext("2d"), lvlNumEl = document.getElementById("lvl-num"), syncPctEl = document.getElementById("sync-pct"), syncFillEl = document.getElementById("sync-fill"), bannerMsgEl = document.getElementById("banner-msg"), modeLabelEl = document.getElementById("mode-label"), railsContainer = document.getElementById("rails-container"), sensSlider = document.getElementById("sens-slider"), sensValEl = document.getElementById("sens-val"), winModal = document.getElementById("win-modal"), levelsModal = document.getElementById("levels-modal");
+                sensSlider.value = sensitivity.toFixed(2); sensValEl.textContent = sensitivity.toFixed(2) + "×";
+                function updateMuteUI() { document.getElementById("btn-mute").textContent = audio.userMuted ? "🔇" : "🔊"; }
+                updateMuteUI();
+                function wrapAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
+                function activePlanes() { return labMode ? ALL_PLANES : LEVELS[currentLevel].planes; }
+                function applyDelta(plane, delta) {
+                  if (locked && !labMode) return;
+                  playerAngles[plane] = wrapAngle(playerAngles[plane] + delta);
+                  if (!labMode && LEVELS[currentLevel].couple > 0) {
+                    const list = activePlanes(), nextPlane = list[(list.indexOf(plane) + 1) % list.length];
+                    playerAngles[nextPlane] = wrapAngle(playerAngles[nextPlane] + delta * LEVELS[currentLevel].couple);
+                  }
+                  audio.tick(computeSync()); updateRailsUI();
+                }
+                function buildRails() {
+                  railsContainer.innerHTML = "";
+                  activePlanes().forEach((plane) => {
+                    const row = document.createElement("div"); row.className = "axis-row";
+                    const btnMinus = document.createElement("button"); btnMinus.className = "step-btn"; btnMinus.textContent = "−";
+                    attachHoldStepper(btnMinus, () => applyDelta(plane, -0.001));
+                    const rail = document.createElement("div"); rail.className = "drag-rail"; rail.dataset.plane = plane;
+                    rail.innerHTML = `<span class="rail-plane">${plane}</span><span class="rail-hint" id="hint-${plane}"></span><span class="rail-angle" id="ang-${plane}">+0.000</span>`;
+                    attachRailDrag(rail, plane);
+                    const btnPlus = document.createElement("button"); btnPlus.className = "step-btn"; btnPlus.textContent = "+";
+                    attachHoldStepper(btnPlus, () => applyDelta(plane, 0.001));
+                    row.append(btnMinus, rail, btnPlus); railsContainer.appendChild(row);
+                  });
+                  updateRailsUI();
+                }
+                function attachHoldStepper(btn, fn) {
+                  let timer = null, interval = null;
+                  const start = (e) => { e.preventDefault(); audio.ensure(); fn(); timer = setTimeout(() => { interval = setInterval(fn, 35); }, 260); };
+                  const stop = () => { clearTimeout(timer); clearInterval(interval); };
+                  btn.addEventListener("pointerdown", start); btn.addEventListener("pointerup", stop); btn.addEventListener("pointerleave", stop); btn.addEventListener("pointercancel", stop);
+                }
+                function attachRailDrag(rail, plane) {
+                  let dragging = false, lastX = 0;
+                  rail.addEventListener("pointerdown", (e) => { e.preventDefault(); audio.ensure(); dragging = true; lastX = e.clientX; rail.setPointerCapture(e.pointerId); });
+                  rail.addEventListener("pointermove", (e) => { if (!dragging) return; const dx = e.clientX - lastX; lastX = e.clientX; applyDelta(plane, (dx / 150) * sensitivity); });
+                  const end = () => { dragging = false; }; rail.addEventListener("pointerup", end); rail.addEventListener("pointercancel", end);
+                }
+                function computeSync() {
+                  if (labMode) return 1;
+                  const lvl = LEVELS[currentLevel]; let maxErr = 0, sumErr = 0;
+                  lvl.planes.forEach((p) => { const diff = Math.abs(wrapAngle(lvl.target[p] - playerAngles[p])); if (diff > maxErr) maxErr = diff; sumErr += diff; });
+                  const pct = Math.max(0, Math.min(1, 1 - (sumErr / lvl.planes.length) / 1.45));
+                  return maxErr <= TOLERANCE ? 1 : Math.min(0.999, pct);
+                }
+                function updateRailsUI() {
+                  const hintActive = !labMode && performance.now() < hintUntil, lvl = LEVELS[currentLevel];
+                  let worstPlane = null, worstDiff = 0;
+                  if (hintActive) lvl.planes.forEach((p) => { const d = wrapAngle(lvl.target[p] - playerAngles[p]); if (Math.abs(d) > Math.abs(worstDiff)) { worstDiff = d; worstPlane = p; } });
+                  activePlanes().forEach((p) => {
+                    const angEl = document.getElementById(`ang-${p}`), hintEl = document.getElementById(`hint-${p}`), railEl = angEl?.parentElement;
+                    if (!angEl || !railEl) return;
+                    const val = playerAngles[p]; angEl.textContent = (val >= 0 ? "+" : "") + val.toFixed(3);
+                    if (!labMode) {
+                      const diff = wrapAngle(lvl.target[p] - val), isAligned = Math.abs(diff) <= TOLERANCE;
+                      railEl.classList.toggle("aligned", isAligned);
+                      if (hintActive && p === worstPlane && !isAligned) { railEl.classList.add("hint-highlight"); hintEl.textContent = `${diff > 0 ? "▶ +" : "◀ "}${diff.toFixed(3)}`; }
+                      else { railEl.classList.remove("hint-highlight"); hintEl.textContent = isAligned ? "✓ LOCKED" : ""; }
+                    } else { railEl.classList.remove("aligned", "hint-highlight"); hintEl.textContent = ""; }
+                  });
+                }
+                function loadLevel(idx) {
+                  currentLevel = idx; store.set("axiom_w_lvl", currentLevel); locked = false; lockTimer = 0; hintUntil = 0;
+                  playerAngles = { XW: 0, YW: 0, ZW: 0, XY: 0 };
+                  lvlNumEl.textContent = String(currentLevel + 1).padStart(2, "0");
+                  modeLabelEl.textContent = labMode ? "AXIOM LAB — 4D SANDBOX" : `SECTOR ${String(currentLevel + 1).padStart(2, "0")} // SO(4)`;
+                  bannerMsgEl.textContent = labMode ? "FREE 4D ROTATION SANDBOX — EXPLORE ALL 4 PLANES" : (LEVELS[currentLevel].couple > 0 ? "COUPLED 4D MANIFOLD — PLANES INTERACT" : "ALIGN CYAN TESSERACT WITH DOTTED TARGET");
+                  buildRails();
+                }
+                sensSlider.addEventListener("input", () => { sensitivity = parseFloat(sensSlider.value); sensValEl.textContent = sensitivity.toFixed(2) + "×"; store.set("axiom_w_sens", sensitivity); });
+                document.getElementById("btn-reset").addEventListener("click", () => { audio.ensure(); playerAngles = { XW: 0, YW: 0, ZW: 0, XY: 0 }; hintUntil = 0; updateRailsUI(); });
+                document.getElementById("btn-mute").addEventListener("click", () => { audio.setUserMute(!audio.userMuted); });
+                document.getElementById("btn-lab").addEventListener("click", (e) => { audio.ensure(); labMode = !labMode; e.currentTarget.classList.toggle("active-mode", labMode); if (labMode) cg.gameplayStop(); else cg.gameplayStart(); loadLevel(currentLevel); });
+                document.getElementById("btn-hint").addEventListener("click", () => {
+                  if (labMode || locked) return; audio.ensure(); bannerMsgEl.textContent = "LOADING REWARDED HINT...";
+                  cg.requestAd("rewarded", (ok) => { hintUntil = performance.now() + 8000; bannerMsgEl.textContent = ok ? "HINT ACTIVE FOR 8s — FOLLOW GOLD ARROW" : "FREE HINT UNLOCKED (8s)"; updateRailsUI(); });
+                });
+                document.getElementById("btn-levels").addEventListener("click", () => {
+                  audio.ensure(); cg.gameplayStop(); const grid = document.getElementById("level-grid"); grid.innerHTML = "";
+                  LEVELS.forEach((_, i) => {
+                    const btn = document.createElement("button"); btn.className = "lvl-cell";
+                    if (completedLevels.has(i)) btn.classList.add("done"); if (i === currentLevel && !labMode) btn.classList.add("current");
+                    btn.textContent = String(i + 1).padStart(2, "0");
+                    btn.addEventListener("click", () => { labMode = false; document.getElementById("btn-lab").classList.remove("active-mode"); levelsModal.classList.remove("open"); loadLevel(i); cg.gameplayStart(); });
+                    grid.appendChild(btn);
+                  });
+                  levelsModal.classList.add("open");
+                });
+                document.getElementById("btn-close-levels").addEventListener("click", () => { levelsModal.classList.remove("open"); if (!labMode && !locked) cg.gameplayStart(); });
+                document.getElementById("btn-next-lvl").addEventListener("click", () => {
+                  winModal.classList.remove("open"); const nextIdx = (currentLevel + 1) % LEVELS.length;
+                  const showMid = (currentLevel + 1) % 3 === 0 && currentLevel < LEVELS.length - 1;
+                  loadLevel(nextIdx);
+                  if (showMid) cg.requestAd("midgame", () => cg.gameplayStart()); else cg.gameplayStart();
+                });
+                window.addEventListener("keydown", (e) => {
+                  const step = 0.015 * sensitivity, k = e.key.toLowerCase();
+                  if (k === "q") applyDelta("XW", -step); else if (k === "a") applyDelta("XW", step);
+                  else if (k === "w") applyDelta("YW", -step); else if (k === "s") applyDelta("YW", step);
+                  else if (k === "e") applyDelta("ZW", -step); else if (k === "d") applyDelta("ZW", step);
+                  else if (k === "r") applyDelta("XY", -step); else if (k === "f") applyDelta("XY", step);
+                  else if (k === "m") audio.setUserMute(!audio.userMuted);
+                });
+                function resizeCanvas() {
+                  const dpr = Math.min(window.devicePixelRatio || 1, 2), rect = canvas.getBoundingClientRect();
+                  canvas.width = Math.max(1, Math.floor(rect.width * dpr)); canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+                  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                }
+                window.addEventListener("resize", resizeCanvas);
+                function drawTesseract(pts, isTarget, syncRatio) {
+                  ctx.save();
+                  if (isTarget) {
+                    ctx.setLineDash([5, 5]); ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255, 209, 102, 0.42)";
+                    EDGES_4D.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(pts[a].sx, pts[a].sy); ctx.lineTo(pts[b].sx, pts[b].sy); ctx.stroke(); });
+                    pts.forEach((p) => { ctx.beginPath(); ctx.arc(p.sx, p.sy, 3.2, 0, Math.PI * 2); ctx.strokeStyle = "rgba(255, 209, 102, 0.55)"; ctx.stroke(); });
+                  } else {
+                    ctx.setLineDash([]);
+                    EDGES_4D.forEach(([a, b]) => {
+                      const avgW = (pts[a].w + pts[b].w) * 0.5; ctx.beginPath(); ctx.moveTo(pts[a].sx, pts[a].sy); ctx.lineTo(pts[b].sx, pts[b].sy);
+                      if (syncRatio >= 1) { ctx.strokeStyle = "rgba(0, 245, 155, 0.92)"; ctx.lineWidth = 2.4; }
+                      else if (avgW > 0.15) { ctx.strokeStyle = "rgba(0, 240, 255, 0.85)"; ctx.lineWidth = 2.1; }
+                      else if (avgW < -0.15) { ctx.strokeStyle = "rgba(255, 42, 133, 0.82)"; ctx.lineWidth = 1.9; }
+                      else { ctx.strokeStyle = "rgba(130, 195, 255, 0.55)"; ctx.lineWidth = 1.5; }
+                      ctx.stroke();
+                    });
+                    pts.forEach((p) => { ctx.beginPath(); ctx.arc(p.sx, p.sy, p.w > 0 ? 3.8 : 2.8, 0, Math.PI * 2); ctx.fillStyle = syncRatio >= 1 ? "#00f59b" : (p.w > 0 ? "#eaf6ff" : "#ff6ba8"); ctx.fill(); });
+                  }
+                  ctx.restore();
+                }
+                let lastFrame = performance.now();
+                function frame(now) {
+                  const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
+                  const rect = canvas.getBoundingClientRect(), w = rect.width, h = rect.height; ctx.clearRect(0, 0, w, h);
+                  const cx = w * 0.5, cy = h * 0.5, scale = Math.min(w, h) * 0.36;
+                  ctx.save(); ctx.strokeStyle = "rgba(0, 240, 255, 0.06)"; ctx.lineWidth = 1;
+                  [0.55, 0.95, 1.32].forEach((r) => { ctx.beginPath(); ctx.arc(cx, cy, scale * r, 0, Math.PI * 2); ctx.stroke(); }); ctx.restore();
+                  if (!labMode) {
+                    const targetPts = VERTICES_4D.map((v) => project4Dto2D(rotate4D(v, LEVELS[currentLevel].target), cx, cy, scale));
+                    drawTesseract(targetPts, true, 0);
+                  }
+                  const livePts = VERTICES_4D.map((v) => project4Dto2D(rotate4D(v, playerAngles), cx, cy, scale));
+                  const sync = computeSync(); drawTesseract(livePts, false, sync);
+                  if (!labMode) {
+                    const pctNum = (sync * 100).toFixed(1); syncPctEl.textContent = pctNum + "%"; syncFillEl.style.width = pctNum + "%";
+                    if (now < hintUntil) { document.getElementById("btn-hint").textContent = `◈ ${Math.max(0, Math.ceil((hintUntil - now) / 1000))}s`; updateRailsUI(); }
+                    else document.getElementById("btn-hint").textContent = "◈ HINT";
+                    if (sync >= 1 && !locked) {
+                      lockTimer += dt;
+                      if (lockTimer >= 0.28) {
+                        locked = true; completedLevels.add(currentLevel); store.set("axiom_w_done", Array.from(completedLevels));
+                        audio.lockChime(); cg.gameplayStop(); const isFinal = currentLevel === LEVELS.length - 1; if (isFinal) cg.happytime();
+                        document.getElementById("win-title").textContent = isFinal ? "ALL 15 SECTORS MASTERED" : `SECTOR ${String(currentLevel + 1).padStart(2, "0")} LOCKED`;
+                        document.getElementById("win-sub").textContent = isFinal ? "Complete 4D SO(4) spatial mastery achieved!" : "4D rotation manifold synchronized within 0.014 rad.";
+                        document.getElementById("btn-next-lvl").textContent = isFinal ? "PLAY AGAIN FROM SECTOR 01" : "NEXT SECTOR →";
+                        winModal.classList.add("open");
+                      }
+                    } else if (sync < 1) lockTimer = 0;
+                  } else { syncPctEl.textContent = "SANDBOX"; syncFillEl.style.width = "100%"; }
+                  requestAnimationFrame(frame);
+                }
+                resizeCanvas(); loadLevel(currentLevel); cg.init().then(() => cg.gameplayStart()); requestAnimationFrame(frame);
+              })();
+            </script>
+          </body>
+          </html>"""
+
+          os.makedirs("cg-release", exist_ok=True)
+          with zipfile.ZipFile("cg-release/AXIOM-W-CrazyGames.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+              zf.writestr("index.html", crazygames_html)
+
+          W, H = 1280, 720
+          buf = bytearray(W * H * 4)
+          for y in range(H):
+              dy = y - H * 0.5
+              row_off = y * W * 4
+              for x in range(W):
+                  dx = x - W * 0.5
+                  glow = max(0.0, 1.0 - math.hypot(dx * 0.75, dy) / 460.0)
+                  g2 = glow * glow
+                  idx = row_off + x * 4
+                  buf[idx] = min(255, int(4 + 14 * g2))
+                  buf[idx + 1] = min(255, int(6 + 38 * g2))
+                  buf[idx + 2] = min(255, int(11 + 56 * g2))
+                  buf[idx + 3] = 255
+
+          def blend(x, y, r, g, b, a):
+              if 0 <= x < W and 0 <= y < H and a > 0:
+                  idx = (y * W + x) * 4
+                  al = a / 255.0; inv = 1.0 - al
+                  buf[idx] = int(r * al + buf[idx] * inv)
+                  buf[idx + 1] = int(g * al + buf[idx + 1] * inv)
+                  buf[idx + 2] = int(b * al + buf[idx + 2] * inv)
+
+          def line(x0, y0, x1, y1, col, w):
+              r, g, b, a = col; half = w * 0.5; pad = int(half + 3)
+              vx, vy = x1 - x0, y1 - y0; l2 = vx * vx + vy * vy
+              if l2 == 0: return
+              for y in range(max(0, int(min(y0, y1)) - pad), min(H, int(max(y0, y1)) + pad + 1)):
+                  for x in range(max(0, int(min(x0, x1)) - pad), min(W, int(max(x0, x1)) + pad + 1)):
+                      t = max(0.0, min(1.0, ((x - x0) * vx + (y - y0) * vy) / l2))
+                      d = math.hypot(x - (x0 + t * vx), y - (y0 + t * vy))
+                      if d <= half + 1.0:
+                          blend(x, y, r, g, b, a * (1.0 if d <= half else max(0.0, 1.0 - (d - half))))
+
+          def dot(cx, cy, rad, col):
+              r, g, b, a = col; pad = int(rad + 3)
+              for y in range(max(0, int(cy - pad)), min(H, int(cy + pad + 1))):
+                  for x in range(max(0, int(cx - pad)), min(W, int(cx + pad + 1))):
+                      d = math.hypot(x - cx, y - cy)
+                      if d <= rad + 1.0:
+                          blend(x, y, r, g, b, a * (1.0 if d <= rad else max(0.0, 1.0 - (d - rad))))
+
+          cx, cy = W * 0.5, H * 0.5
+          outer = [(cx - 190, cy - 190), (cx + 190, cy - 190), (cx + 190, cy + 190), (cx - 190, cy + 190)]
+          inner = [(cx - 95, cy - 95), (cx + 95, cy - 95), (cx + 95, cy + 95), (cx - 95, cy + 95)]
+          skew_o = [(cx - 145, cy - 225), (cx + 225, cy - 165), (cx + 145, cy + 225), (cx - 225, cy + 165)]
+          skew_i = [(cx - 72, cy - 115), (cx + 115, cy - 82), (cx + 72, cy + 115), (cx - 115, cy + 82)]
+
+          for i in range(4):
+              j = (i + 1) % 4
+              line(*skew_o[i], *skew_o[j], (255, 209, 102, 95), 4.0)
+              line(*skew_o[i], *skew_i[i], (255, 209, 102, 85), 3.5)
+              line(*outer[i], *outer[j], (0, 240, 255, 255), 8.5)
+              line(*inner[i], *inner[j], (255, 42, 133, 255), 7.5)
+              line(*outer[i], *inner[i], (120, 220, 255, 225), 5.5)
+
+          for pt in outer + inner:
+              dot(pt[0], pt[1], 10.0, (234, 246, 255, 255))
+
+          def chunk(tag, data):
+              return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
+
+          raw = bytearray()
+          for y in range(H):
+              raw.append(0)
+              raw.extend(buf[y * W * 4:(y + 1) * W * 4])
+
+          with open("cg-release/AXIOM-W-Cover-1280x720.png", "wb") as f:
+              f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack("!IIBBBBB", W, H, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(bytes(raw), 6)) + chunk(b"IEND", b""))
+          EOF
+
+      - name: Upload CrazyGames Package
+        uses: actions/upload-artifact@v4
+        with:
+          name: AXIOM-W-CrazyGames-Package
+          path: cg-release/
