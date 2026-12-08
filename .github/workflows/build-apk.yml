@@ -1,0 +1,291 @@
+name: Build AXIOM // W Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'index.html'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate 512x512 App Icon & Scaffold Android Project
+        run: |
+          python3 - << 'EOF'
+          import os, shutil
+          from PIL import Image, ImageDraw
+
+          # 1. Create 512x512 4D Tesseract App Icon
+          size = 512
+          img = Image.new("RGBA", (size, size), (4, 6, 11, 255))
+          draw = ImageDraw.Draw(img)
+
+          for r in range(240, 40, -8):
+              alpha = int(18 * (1 - r / 240))
+              draw.ellipse([256 - r, 256 - r, 256 + r, 256 + r], fill=(0, 240, 255, alpha))
+
+          outer = [(136, 136), (376, 136), (376, 376), (136, 376)]
+          inner = [(196, 196), (316, 196), (316, 316), (196, 316)]
+          skew_outer = [(164, 112), (400, 152), (348, 400), (112, 360)]
+          skew_inner = [(210, 180), (330, 202), (302, 332), (182, 310)]
+
+          for i in range(4):
+              j = (i + 1) % 4
+              draw.line([outer[i], outer[j]], fill=(0, 240, 255, 255), width=8)
+              draw.line([inner[i], inner[j]], fill=(255, 42, 133, 255), width=7)
+              draw.line([outer[i], inner[i]], fill=(120, 220, 255, 220), width=5)
+              draw.line([skew_outer[i], skew_outer[j]], fill=(0, 240, 255, 110), width=4)
+              draw.line([skew_outer[i], skew_inner[i]], fill=(255, 42, 133, 120), width=4)
+
+          for pt in outer + inner:
+              draw.ellipse([pt[0]-9, pt[1]-9, pt[0]+9, pt[1]+9], fill=(234, 246, 255, 255))
+
+          os.makedirs("release-assets", exist_ok=True)
+          icon_path = "release-assets/AXIOM-W-icon-512.png"
+          img.save(icon_path)
+
+          # 2. Scaffold native offline Android WebView project
+          base = "android-app"
+          pkg_dir = f"{base}/app/src/main/java/com/axiomw/puzzle4d"
+          assets_dir = f"{base}/app/src/main/assets"
+          mipmap_dir = f"{base}/app/src/main/res/mipmap-xxhdpi"
+          os.makedirs(pkg_dir, exist_ok=True)
+          os.makedirs(assets_dir, exist_ok=True)
+          os.makedirs(mipmap_dir, exist_ok=True)
+
+          shutil.copy("index.html", f"{assets_dir}/index.html")
+          shutil.copy(icon_path, f"{mipmap_dir}/ic_launcher.png")
+
+          with open(f"{base}/settings.gradle", "w") as f:
+              f.write("""pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AXIOM_W"
+          include ':app'
+          """)
+
+          with open(f"{base}/build.gradle", "w") as f:
+              f.write("""plugins {
+              id 'com.android.application' version '8.5.0' apply false
+          }
+          """)
+
+          with open(f"{base}/gradle.properties", "w") as f:
+              f.write("""org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.nonTransitiveRClass=true
+          """)
+
+          with open(f"{base}/app/build.gradle", "w") as f:
+              f.write("""plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.axiomw.puzzle4d'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.axiomw.puzzle4d"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0.0"
+              }
+
+              signingConfigs {
+                  release {
+                      storeFile file("../release.keystore")
+                      storePassword "axiomw2026"
+                      keyAlias "axiomw"
+                      keyPassword "axiomw2026"
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release
+                      minifyEnabled false
+                      shrinkResources false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          """)
+
+          with open(f"{base}/app/src/main/AndroidManifest.xml", "w") as f:
+              f.write("""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:label="AXIOM // W"
+                  android:hardwareAccelerated="true"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          """)
+
+          with open(f"{pkg_dir}/MainActivity.java", "w") as f:
+              f.write("""package com.axiomw.puzzle4d;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.os.Message;
+          import android.view.View;
+          import android.view.Window;
+          import android.view.WindowManager;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  requestWindowFeature(Window.FEATURE_NO_TITLE);
+                  getWindow().setFlags(
+                      WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                      WindowManager.LayoutParams.FLAG_FULLSCREEN
+                  );
+                  getWindow().getDecorView().setBackgroundColor(Color.parseColor("#04060b"));
+
+                  webView = new WebView(this);
+                  webView.setBackgroundColor(Color.parseColor("#04060b"));
+                  webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
+                  WebSettings settings = webView.getSettings();
+                  settings.setJavaScriptEnabled(true);
+                  settings.setDomStorageEnabled(true);
+                  settings.setAllowFileAccess(true);
+                  settings.setAllowContentAccess(true);
+                  settings.setSupportMultipleWindows(true);
+                  settings.setJavaScriptCanOpenWindowsAutomatically(true);
+                  settings.setMediaPlaybackRequiresUserGesture(false);
+
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri uri = request.getUrl();
+                          String scheme = uri.getScheme();
+                          if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
+                              openExternalBrowser(uri);
+                              return true;
+                          }
+                          return false;
+                      }
+                  });
+
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+                          WebView tempView = new WebView(MainActivity.this);
+                          tempView.setWebViewClient(new WebViewClient() {
+                              @Override
+                              public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
+                                  openExternalBrowser(request.getUrl());
+                                  return true;
+                              }
+                          });
+                          WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                          transport.setWebView(tempView);
+                          resultMsg.sendToTarget();
+                          return true;
+                      }
+                  });
+
+                  setContentView(webView);
+                  webView.loadUrl("file:///android_asset/index.html");
+              }
+
+              private void openExternalBrowser(Uri uri) {
+                  try {
+                      Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(intent);
+                  } catch (Exception ignored) {
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          """)
+          EOF
+
+      - name: Generate Release Keystore & Build Signed APK
+        run: |
+          cd android-app
+          keytool -genkeypair -v -keystore release.keystore -alias axiomw \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass axiomw2026 -keypass axiomw2026 \
+            -dname "CN=AXIOM W, OU=GameDev, O=AXIOM, L=Jabalpur, ST=MP, C=IN"
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../release-assets/AXIOM-W-v1.0.0.apk
+          cp release.keystore ../release-assets/AXIOM-W-release.keystore
+
+      - name: Upload Uptodown APK & Store Assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: AXIOM-W-Uptodown-Package
+          path: release-assets/
